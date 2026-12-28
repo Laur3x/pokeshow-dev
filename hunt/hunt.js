@@ -7,10 +7,10 @@ const H = window.HuntMotor, M = window.PvPMotor, CE = window.HuntCenario, FX = w
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), nf = (v, d) => Number(v).toLocaleString('pt-BR', {minimumFractionDigits: d || 0, maximumFractionDigits: d || 0});
 const curto = v => v < 1e4 ? nf(v) : v < 1e6 ? nf(v / 1e3, 1) + ' mil' : v < 1e9 ? nf(v / 1e6, 1) + ' mi' : nf(v / 1e9, 1) + ' bi';
 const reduz = matchMedia('(prefers-reduced-motion:reduce)'), CORP = ['#978087','#5fc264','#23a0f0','#b45cf5','#f5b52a'], eu = Math.random().toString(36).slice(2);
-let extensao = null, DEX, cat, el, S, J, cv, g, W, Hh, cen, cenDe = '', cam = {x: 0, y: 0, z: 1}, ultimo = 0, sujo = true, tPainel = 0, tGrava = 0, textos = [], voos = [], bat = new Map(), linhas = [], parado = false, bolaSel = 'poke', zoom = 1, dirT = 0, janela = null;
+let extensao = null, F = null, vez = 0, DEX, cat, el, S, J, cv, g, W, Hh, cen, cenDe = '', cam = {x: 0, y: 0, z: 1}, ultimo = 0, sujo = true, tPainel = 0, tBarra = 0, tGrava = 0, textos = [], voos = [], bat = new Map(), linhas = [], parado = false, bolaSel = 'poke', zoom = 1, janela = null;
 const $ = s => el.querySelector(s), esp = p => cat.por[p.n], nome = p => esp(p).nome;
 const guardar = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* navegador sem espaço ou em modo privado */ } }, ler = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
-const salvar = () => { if (S && !parado) guardar(CHAVE, JSON.stringify(S)); };
+const salvar = () => { if (!S || !J || parado) return; if (F) F.guardar(S); else guardar(CHAVE, JSON.stringify(S)); };
 
 /* ---------- Figurinhas ---------- */
 const figs = {};
@@ -26,7 +26,8 @@ const pedraIco = p => `<svg class="hu-i" viewBox="0 0 24 24" aria-hidden="true">
 const mini = (n, sh) => `<span class="hu-s">${DEX.sprite(cat.por[n], sh)}</span>`;
 const barra = (f, c) => `<span class="hu-br ${c || ''}" style="${c ? '' : `--k:${f > .5 ? '#5fd06a' : f > .25 ? '#ffc23c' : '#ff5a4e'}`}"><i style="transform:scaleX(${Math.max(0, Math.min(1, f || 0))})"></i></span>`;
 const fxp = xp => { const n = H.nivel(xp), a = H.xpTotal(n), b = H.xpTotal(n + 1); return [(xp - a) / (b - a), b - xp]; };
-const imgs = {}, folha = (d, y) => { const k = (y ? 'y' : 'n') + (d._i / 120 | 0); if (!imgs[k]) { imgs[k] = new Image(); imgs[k].src = `hd/${k}.webp`; } return imgs[k]; };
+const chamar = k => { if (!imgs[k]) { imgs[k] = new Image(); imgs[k].src = `hd/${k}.webp`; } return imgs[k]; }, folha2 = (d, y) => chamar((y ? 'b' : 'a') + (d._i / 60 | 0));   // costas e lado
+const imgs = {}, folha = (d, y) => chamar((y ? 'y' : 'n') + (d._i / 120 | 0));
 
 /* ---------- Escolha do inicial ---------- */
 function escolher() {
@@ -37,7 +38,8 @@ function escolher() {
   el.onclick = ev => { const b = ev.target.closest('button'); if (!b) return;
     if (b.dataset.n) { sel = +b.dataset.n; for (const x of el.querySelectorAll('.hu-c')) x.setAttribute('aria-pressed', x === b); const e = cat.por[sel], f = Object.keys(DEX.tipos), a = f.filter(t => e.tipos.some(k => M.mult(k, [t]) > 1)), z = f.filter(t => M.mult(t, e.tipos) > 1);
       $('#hu-go').disabled = false; $('#hu-go').textContent = `Começar com ${e.nome}`; $('#hu-dz').innerHTML = `Forte contra ${a.map(DEX.etiqueta).join(' ')}<br>Fraco contra ${z.map(DEX.etiqueta).join(' ')}`; }
-    else if (b.id === 'hu-go' && sel) { S = H.novo(cat, sel); jogar(); mapa(); } };
+    else if (b.id === 'hu-go' && sel) { if (!F) { S = H.novo(cat, sel); jogar(); mapa(); return; }
+      const de = F, n = sel; b.disabled = true; b.textContent = 'Criando…'; Promise.resolve().then(() => de.novo(cat, n)).then(s => { if (F !== de || J) return; if (!s) throw 0; S = s; jogar(); mapa(); }).catch(() => { if (F !== de || J) return; b.disabled = false; b.textContent = 'Tentar de novo'; $('#hu-dz').textContent = 'Não consegui criar seu começo agora. Confira a internet e tente de novo.'; }); } };
 }
 
 /* ---------- Tela do jogo ---------- */
@@ -45,11 +47,11 @@ function jogar() {
   assumir(); el.className = 'hu jg'; el.onclick = toque; linhas = [];
   el.innerHTML = `<div class="win hu-top"><div class="hu-tn" id="hu-tn"></div><span class="hu-au" id="hu-ou" title="Ouro"></span><span class="hu-x"></span><button class="b ouro" data-j="mapa">Mapa</button><button class="b" data-j="mochila">Mochila</button><button class="b" data-j="market">Market</button><button class="b off" data-j="sobre">Regras</button></div>
   <div class="hu-g"><div class="hu-lado"><section class="win hu-pn" id="hu-campo"></section><section class="win hu-pn"><h3>Equipe <small id="hu-qt"></small></h3><div class="hu-lado" style="gap:6px;overflow:visible" id="hu-time"></div></section><section class="win hu-pn"><h3>Golpes</h3><div class="hu-gp" id="hu-gps"></div></section></div>
-  <div class="hu-ct"><div class="win hu-pal"><canvas aria-label="Cenário da caçada"></canvas><div class="hu-pl" id="hu-pl"></div><button class="b off hu-sai" data-a="sair">Ir para o Centro</button><div class="hu-av" id="hu-av" role="status"></div><div class="hu-zo"><button class="b sq" data-zo="1" aria-label="Aproximar">+</button><button class="b sq" data-zo="-1" aria-label="Afastar">−</button></div><div class="hu-meio" id="hu-meio"></div></div><div class="win hu-log" id="hu-log" aria-label="Registro da caçada"></div></div>
+  <div class="hu-ct"><div class="win hu-pal"><canvas aria-label="Cenário da caçada"></canvas><div class="hu-pl" id="hu-pl"></div><button class="b off hu-sai" data-a="sair">Ir para o Centro</button><div class="hu-av" id="hu-av" role="status"></div><div class="hu-zo"><button class="b sq" data-zo="1" aria-label="Aproximar">+</button><button class="b sq" data-zo="-1" aria-label="Afastar">−</button></div><div class="hu-meio" id="hu-meio"></div><div class="hu-sk" id="hu-sk" role="list" aria-label="Golpes em campo"></div></div><div class="win hu-log" id="hu-log" aria-label="Registro da caçada"></div></div>
   <div class="hu-lado"><section class="win hu-pn"><h3>Caídos <small>30 s no chão</small></h3><div class="hu-bs" id="hu-bolas"></div><div class="hu-corpos" id="hu-corpos"></div></section><section class="win hu-pn" id="hu-auto"></section><section class="win hu-pn"><h3>Sessão <small><button class="b off" style="min-height:32px" data-a="zerar">Zerar</button></small></h3><div class="hu-se" id="hu-se"></div></section></div></div>`;
-  cv = $('canvas'); medir(); cv.onclick = clicarCena; J = new H.Jogo(cat, S, evento); cenDe = ''; auto(); sujo = true; ultimo = performance.now(); painel(true); estender(); requestAnimationFrame(quadro);
+  skDe = ''; cv = $('canvas'); medir(); cv.onclick = clicarCena; textos = []; voos = []; fila = []; bat.clear(); FX.limpar(); J = F ? F.criar(cat, S, evento) : new H.Jogo(cat, S, evento); cenDe = ''; auto(); sujo = true; ultimo = performance.now(); painel(true); estender(); const n = ++vez; requestAnimationFrame(t => quadro(t, n));
 }
-function estender() { if (extensao) extensao({J, S, cat, DEX, H, M, el, abrirJ, fechar, salvar, aviso, icone, pedraIco, atualizar() { sujo = true; }}); }
+function estender() { if (extensao && !F) extensao({J, S, cat, DEX, H, M, el, abrirJ, fechar, salvar, aviso, icone, pedraIco, atualizar() { sujo = true; }}); }
 function medir() { if (!cv || !cv.isConnected) return; const d = Math.min(1.5, devicePixelRatio || 1), r = cv.parentElement.getBoundingClientRect(); W = r.width; Hh = r.height; cv.width = W * d; cv.height = Hh * d; g = cv.getContext('2d'); cam.d = d; cam.b = Math.max(.6, Math.min(1.25, Math.max(Hh / (13 * C), W / (22 * C)))); cam.z = cam.b * zoom; FX.preparar(g, C); }
 
 /* ---------- O que acontece na caçada ---------- */
@@ -62,7 +64,7 @@ function evento(o) {
   const nv = J && J.h ? J.h.nv : 0, alvo = J && J.h ? J.h.e.nome : '';
   if (o.k === 'golpe') {
     if (quieto() || !J.ter) return; const [x, y] = meioXY(o.de), [X, Y] = meioXY(o.em); bat.set(o.de, {t: 0, dx: X - x, dy: Y - y}); FX.golpe(o.g.tipo, x, y, X, Y, o.g.poder, o.g.fis);
-    const em = o.em, t = nf(o.v), c = o.g.ef > 1 ? '#ffd84a' : o.g.ef < 1 ? '#b9b1c9' : '#fff'; atrasa(180, () => { texto(em, t, o.meu ? c : '#ff8a7a', o.g.ef > 1 ? 21 : 17); bat.set(em, {...bat.get(em), hit: 0}); }); if (!o.g.basico && o.meu) texto(o.de, o.g.nome, '#fff2c8', 13, 46);
+    const em = o.em, t = nf(o.v), c = o.g.ef > 1 ? '#ffd84a' : o.g.ef < 1 ? '#b9b1c9' : '#fff'; atrasa(180, () => { texto(em, t, o.meu ? c : '#ff8a7a', o.g.ef > 1 ? 21 : 17); bat.set(em, {...bat.get(em), hit: 0}); }); if (o.meu) usou(o.g.basico ? '' : o.g.nome); if (!o.g.basico && o.meu) texto(o.de, o.g.nome, '#fff2c8', 13, 46);
   } else if (o.k === 'cai') { diz(`<b>${esc(alvo)}</b> derrotado: ${nf(o.xp)} XP e <span class="o">${nf(o.ouro.total)} de ouro</span> (${nf(o.ouro.bonus)} de bônus)`); if (!quieto()) { const [x, y] = meioXY(o.em); FX.queda(x, y); texto(o.em, '+' + nf(o.ouro.total), '#ffc85c', 15, 4); } }
   else if (o.k === 'pedra') { diz(`Caiu <span class="o">1 ${esc(o.d)} Stone</span>!`); aviso(`Caiu 1 ${o.d} Stone!`, '#ffc85c'); }
   else if (o.k === 'nivel') { if (o.p === J.p) { diz(`<b>${esc(nome(o.p))}</b> subiu para o nível ${nf(o.nv)}`); if (S.hunt && !quieto()) { FX.cura(...meioXY(J.eu)); texto(J.eu, 'Nível ' + nf(o.nv), '#8dff9a', 20, 60); } } }
@@ -83,11 +85,21 @@ let fila = []; const atrasa = (t, f) => fila.push({t, f});
 
 /* ---------- Desenho ---------- */
 function pos(u) { const k = u.anda > 0 && u.dur ? Math.min(1, Math.max(0, (u.anda - J.resto) / u.dur)) : 0; return [(u.x + ((u.ox ?? u.x) - u.x) * k + .5) * C, (u.y + ((u.oy ?? u.y) - u.y) * k + .92) * C]; }
+/* Para onde cada um olha: 0 frente, 1 costas, 2 direita, 3 esquerda. Andando, segue o caminho; na diagonal, só vira se precisar */
+const olhares = new WeakMap();
+function olhar(u, agora, para) {
+  let v = olhares.get(u); if (!v) olhares.set(u, v = {d: 0, t: -1e9}); let dx = 0, dy = 0, d = v.d;
+  if (u.anda > 0 && u.ox != null) { dx = u.x - u.ox; dy = u.y - u.oy; } else if (para && para.x != null) { dx = para.x - u.x; dy = para.y - u.y; if (Math.abs(dx) >= Math.abs(dy)) dy = 0; else dx = 0; } else if (para) d = para.d;
+  if (dx || dy) { const h = dx > 0 ? 2 : 3, w = dy > 0 ? 0 : 1; d = !dx ? w : !dy ? h : v.d === h || v.d === w ? v.d : h; }
+  if (d !== v.d) { v.d = d; v.t = agora; } return v;
+}
+const giro = (v, agora) => reduz.matches ? 1 : .5 + .5 * Math.min(1, (agora - v.t) / 130);       // afina e abre: parece que gira o corpo
 function bicho(d, sh, x, y, anda, t, o) {
-  o = o || {}; const s = 84 * (o.s || 1), q = (t / (anda ? 150 : 420) | 0) & 1, im = folha(d, sh); g.save(); g.translate(x, y); if (!o.deitado) { g.fillStyle = 'rgba(8,6,24,.32)'; g.beginPath(); g.ellipse(0, -2, s * .3, s * .1, 0, 0, 7); g.fill(); }
+  o = o || {}; const s = 94 * (o.s || 1), q = (t / (anda ? 190 : 420) | 0) & 1, f2 = o.dir ? folha2(d, sh) : null, vira = f2 && f2.complete && f2.width > 0, im = vira ? f2 : folha(d, sh); g.save(); g.translate(x, y); if (!o.deitado) { g.fillStyle = 'rgba(8,6,24,.32)'; g.beginPath(); g.ellipse(0, -2, s * .3, s * .1, 0, 0, 7); g.fill(); }
   if (o.cor) { g.strokeStyle = o.cor; g.lineWidth = 2.5; g.beginPath(); g.ellipse(0, -2, s * .36, s * .13, 0, 0, 7); g.stroke(); }
   if (o.deitado) { g.globalAlpha = o.a ?? .8; g.translate(0, -s * .2); g.rotate(Math.PI / 2); g.scale(1, .82); g.drawImage(im, d._i % 12 * 256, (d._i % 120 / 12 | 0) * 128, 128, 128, -s / 2, -s * .62, s, s); }
-  else { if (im.complete && im.width) g.drawImage(im, (d._i % 12 * 2 + q) * 128, (d._i % 120 / 12 | 0) * 128, 128, 128, -s / 2 + (o.dx || 0), -s * .96 + (o.dy || 0) - (anda ? Math.abs(Math.sin(t / 95)) * 4 : 0), s, s); }
+  else { g.translate(o.dx || 0, (o.dy || 0) - (anda ? Math.abs(Math.sin(t / 121)) * 4 : 0)); g.scale((o.giro ?? 1) * (vira && o.dir === 2 ? -1 : 1), 1);
+    if (im.complete && im.width) g.drawImage(im, vira ? (d._i % 6 * 4 + (o.dir === 1 ? 0 : 2) + q) * 128 : (d._i % 12 * 2 + q) * 128, (vira ? d._i % 60 / 6 | 0 : d._i % 120 / 12 | 0) * 128, 128, 128, -s / 2, -s * .96, s, s); }
   g.restore();
 }
 function placa(x, y, t, f, cor) { const w = 62; g.fillStyle = '#12090fd0'; g.beginPath(); g.roundRect(x - w / 2 - 2, y, w + 4, 9, 4); g.fill(); g.fillStyle = f > .5 ? '#5fd06a' : f > .25 ? '#ffc23c' : '#ff5a4e'; g.beginPath(); g.roundRect(x - w / 2, y + 2, Math.max(2, w * f), 5, 2.5); g.fill(); g.font = '600 13px Rubik,sans-serif'; g.textAlign = 'center'; g.lineWidth = 3.5; g.strokeStyle = '#12090f'; g.lineJoin = 'round'; g.strokeText(t, x, y - 4); g.fillStyle = cor || '#fff'; g.fillText(t, x, y - 4); }
@@ -103,9 +115,9 @@ function cena(dt, agora) {
   if (caca) {
     for (const c of J.corpos) { const [x, y] = pos(c), dd = cat.por[c.n]; g.save(); g.globalAlpha = 1; const q = c.t / H.CORPO; g.strokeStyle = '#12090f88'; g.lineWidth = 6; g.beginPath(); g.ellipse(x, y - 10, 30, 13, 0, 0, 7); g.stroke(); g.strokeStyle = q < .3 ? '#ff7a5e' : '#ffe08a'; g.lineWidth = 3; g.beginPath(); g.ellipse(x, y - 10, 30, 13, 0, -Math.PI / 2, -Math.PI / 2 + q * Math.PI * 2); g.stroke(); g.restore(); fila.push([y - 20, () => bicho(dd, false, x, y, false, 0, {deitado: 1, a: q < .15 ? .3 + .4 * Math.abs(Math.sin(agora / 120)) : .82})]); }
     const luta = u => { const b = bat.get(u); if (!b) return {}; let dx = 0, dy = 0; if (b.t < 200 && b.dx != null) { const q = Math.sin(b.t / 200 * Math.PI) * .3; dx = b.dx * q; dy = b.dy * q; } if (b.hit < 160) dx += Math.sin(b.hit / 14) * 5; return {dx, dy}; };
-    for (const w of J.w) { const [x, y] = pos(w); fila.push([y, () => bicho(J.h.e, false, x, y, w.anda > 0, agora + w.cx * 97, {...luta(w), cor: w === J.alvo ? '#ff6b5e' : null})], [y + 900, () => placa(x, y - 92, w === J.alvo || cam.z > .8 ? `${J.h.e.nome} ${nf(J.h.nv)}` : '', w.hp / w.max)]); }
-    const t = J.tr, [tx, ty] = pos(t); if (t.anda > 0 && t.ox != null) dirT = t.y < t.oy ? 1 : t.y > t.oy ? 0 : t.x > t.ox ? 2 : 3; fila.push([ty, () => { g.fillStyle = 'rgba(8,6,24,.32)'; g.beginPath(); g.ellipse(tx, ty - 2, 17, 6, 0, 0, 7); g.fill(); g.drawImage(CE.treinador(dirT, t.anda > 0 ? agora / 150 & 1 : 0), tx - 32, ty - 72, 64, 74); }]);
-    const p = J.p, [x, y] = pos(J.eu), st = J.st(p); fila.push([y + .1, () => bicho(esp(p), p.shiny, x, y, J.eu.anda > 0, agora, {...luta(J.eu), cor: '#4aa8ff'})], [y + 901, () => placa(x, y - 92, `${nome(p)} ${nf(st.nv)}`, p.hp / st.max, '#bfe2ff')]);
+    for (const w of J.w) { const [x, y] = pos(w), v = olhar(w, agora, Math.max(Math.abs(w.x - J.eu.x), Math.abs(w.y - J.eu.y)) < 4 ? J.eu : null); fila.push([y, () => bicho(J.h.e, false, x, y, w.anda > 0, agora + w.cx * 97, {...luta(w), dir: v.d, giro: giro(v, agora), cor: w === J.alvo ? '#ff6b5e' : null})], [y + 900, () => placa(x, y - 100, w === J.alvo || cam.z > .8 ? `${J.h.e.nome} ${nf(J.h.nv)}` : '', w.hp / w.max)]); }
+    const t = J.tr, [tx, ty] = pos(t); const vt = olhar(t, agora, t.anda > 0 ? null : J.eu); fila.push([ty, () => { g.fillStyle = 'rgba(8,6,24,.32)'; g.beginPath(); g.ellipse(tx, ty - 2, 17, 6, 0, 0, 7); g.fill(); const gt = giro(vt, agora); g.drawImage(CE.treinador(vt.d, t.anda > 0 ? agora / 190 & 1 : 0), tx - 32 * gt, ty - 72, 64 * gt, 74); }]);
+    const p = J.p, [x, y] = pos(J.eu), st = J.st(p), a = J.alvo, u = J.eu, v = olhar(u, agora, a && Math.max(Math.abs(a.x - u.x), Math.abs(a.y - u.y)) <= 1 ? a : u.folga > 0 ? {d: [2, 0, 3][agora / 480 % 3 | 0]} : null); fila.push([y + .1, () => bicho(esp(p), p.shiny, x, y, u.anda > 0, agora, {...luta(u), dir: v.d, giro: giro(v, agora), cor: '#4aa8ff'})], [y + 901, () => placa(x, y - 100, `${nome(p)} ${nf(st.nv)}`, p.hp / st.max, '#bfe2ff')]);
   } else { const X = L / 2, Y = A / 2 + C * 2.6, p = J.p; g.drawImage(CE.treinador(0, 0), X - 32, Y - 72, 64, 74); S.time.forEach((q, i) => fila.push([Y + 30 + i, () => bicho(esp(q), q.shiny, X + (i - (S.time.length - 1) / 2) * 78, Y + 64, false, agora + i * 130, {cor: q === p ? '#4aa8ff' : null})])); }
   fila.sort((a, b) => a[0] - b[0]); for (const f of fila) f[1]();
   for (const v of voos) voo(v, dt);
@@ -123,11 +135,11 @@ function voo(v, dt) {                   // a bola voa, abre, balança três veze
   else { if (!v.feito) { v.feito = true; v.fim(); if (v.ok) FX.aura('ELECTRIC', bx, by - 26); else FX.queda(bx, by - 26); } if (v.ok && t < 2700) { g.globalAlpha = 1 - (t - 2100) / 600; CE.pokebola(g, bx, Y, 13, v.bola, 0, true); g.globalAlpha = 1; } else v.pronto = true; }
 }
 function avancar(agora) { const dt = Math.max(0, Math.min(300000, agora - ultimo)); ultimo = agora; if (!parado) J.andar(dt); return dt; }
-function quadro(agora) {
-  if (!J || !cv || !cv.isConnected) return; requestAnimationFrame(quadro); if (parado) { ultimo = agora; return; }
+function quadro(agora, n) {
+  if (!J || !cv || !cv.isConnected || n !== vez) return; requestAnimationFrame(t => quadro(t, n)); if (parado) { ultimo = agora; return; }
   if (!cv.offsetWidth) { avancar(agora); if ((tGrava += 16) > 5000) { tGrava = 0; salvar(); } return; }   // em outra tela do site a caçada segue, sem desenhar
   const dt = avancar(agora); for (const f of fila) if ((f.t -= dt) <= 0) f.f(); fila = fila.filter(f => f.t > 0); cena(Math.min(dt, 100), agora);
-  if ((tPainel += dt) > 200 || sujo) { tPainel = 0; painel(); } if ((tGrava += dt) > 5000) { tGrava = 0; salvar(); }
+  if ((tBarra += dt) > 90) { tBarra = 0; barraGolpes(); } if ((tPainel += dt) > 200 || sujo) { tPainel = 0; painel(); } if ((tGrava += dt) > 5000) { tGrava = 0; salvar(); }
 }
 setInterval(() => { if (document.hidden && J && !parado) { avancar(performance.now()); salvar(); } }, 1000);   // aba em segundo plano: a caçada continua
 
@@ -138,10 +150,21 @@ const selo = (t, c) => `<i style="background:${c}">${t}</i>`, ivs = p => M.soma(
 function selos(p) { const n = H.nota(esp(p), p); return `<span class="hu-sl">${selo('P' + p.pot, COR[p.pot - 1])}${selo('IV ' + ivs(p), grau(ivs(p), [96, 140, 165, 180]))}${selo('Q ' + nf(p.q, 3), grau(p.q, [1.1, 1.3, 1.5, 1.6]))}${n == null ? '' : selo('N ' + nf(n, 3), grau(n, [3.5, 5, 7, 8.5]))}</span>`; }
 const titulo = p => `${p.shiny ? 'Shiny ' : ''}${esc(nome(p))}${refs(p) ? ` <u>+${refs(p)}</u>` : ''}`;
 function linhaPk(p, x) { const st = J.st(p); return `${mini(p.n, p.shiny)}<span><strong class="${p.shiny ? 'y' : ''}">${titulo(p)} <small>Nv ${nf(st.nv)}${p.col == null ? '' : ' <em title="Na Coleção">★</em>'}</small></strong>${selos(p)}${x || barra(p.hp / st.max) + barra(fxp(p.xp)[0], 'xp')}</span>`; }
+/* Barra de golpes na cena: raça e recarga. Só é remontada quando muda o pokémon; a recarga mexe nas variáveis de cada um */
+let skDe = '';
+const golpesDe = e => e.golpes.filter(x => x[2]).sort((a, b) => b[2] - a[2]);
+function usou(n) { const b = $(`#hu-sk [data-g="${CSS.escape(n)}"]`); if (b && !reduz.matches) b.animate([{transform: 'translateY(0)', filter: 'brightness(1)'}, {transform: 'translateY(-9px) scale(1.12)', filter: 'brightness(1.7)'}, {transform: 'translateY(0)', filter: 'brightness(1)'}], {duration: 380, easing: 'ease-out'}); }
+function barraGolpes() {
+  const c = $('#hu-sk'), p = J.p, e = esp(p), st = J.st(p), l = golpesDe(e), k = S.hunt ? `${p.id}:${p.n}:${l.filter(x => x[1] <= st.nv).length}` : ''; c.hidden = !k; if (!k) { skDe = ''; return; }
+  const tb = 2000 - 10 * p.iv[5];
+  if (skDe !== k || !c.firstChild) { skDe = k; const um = (n, t, dica, preso) => `<div role="listitem" tabindex="0" data-g="${esc(n)}" class="${preso ? 'preso' : ''}" style="--c:${DEX.tipos[t][1]}"><span class="ic">${DEX.icone ? DEX.icone(t) : ''}<i></i><b></b></span>${DEX.etiqueta(t)}<p><strong>${esc(n || 'Investida')}</strong>${dica}</p></div>`;
+    c.innerHTML = l.map(x => um(x[0], x[5], `Poder ${nf(x[2])}<br>${x[4] === 'F' ? 'Físico' : 'Especial'}<br>Recarga ${nf(x[3] * st.des, 1)} s${x[1] > st.nv ? `<br>Abre no nível ${x[1]}` : ''}`, x[1] > st.nv)).join('') + um('', e.tipos.find(t => M.mult(t, J.h.e.tipos) > 0) || e.tipos[0], `Poder 30<br>Físico<br>Recarga ${nf(tb / 1000, 1)} s<br>Usada quando os outros carregam`); }
+  [...c.children].forEach((d, i) => { const x = l[i], t = x ? x[3] * 1000 * st.des : tb, r = Math.max(0, x ? p.cd[x[0]] || 0 : J.eu.basico), q = Math.min(1, r / t).toFixed(3); if (d._q === q) return; d._q = q; d.style.setProperty('--q', q); d.classList.toggle('pronto', !r); d.querySelector('b').textContent = r ? r < 3000 && x ? nf(Math.ceil(r / 100) / 10, 1) : Math.ceil(r / 1000) : ''; });
+}
 function painel(tudo) {
   if (tudo) for (const k in ult) delete ult[k]; sujo = false; const p = J.p, st = J.st(p), e = esp(p), [fx, falta] = fxp(p.xp), [ft, faltaT] = fxp(S.xp), s = S.sessao, h = Math.max(s.t, 1) / 3600000, hr = v => curto(v / h) + '/h';
   por('#hu-tn', `<span>Treinador <b>Nv ${nf(J.nivelT)}</b></span><span title="Faltam ${nf(faltaT)} XP">${barra(ft, 'xp')}</span>`); por('#hu-ou', nf(S.ouro));
-  const gp = e.golpes.filter(x => x[2]).sort((a, b) => b[2] - a[2]);
+  const gp = golpesDe(e);
   por('#hu-campo', `<h3>Em campo <small>${p.ini ? 'inicial' : ''}</small></h3><button class="hu-pk at" data-f="${p.id}">${linhaPk(p, ' ')}</button><button class="b" data-f="${p.id}">Abrir ficha e refino</button><div>${barra(p.hp / st.max)}<p class="hu-nt" style="margin-top:3px">Vida ${nf(Math.ceil(p.hp))} de ${nf(st.max)}</p></div><div>${barra(fx, 'xp')}<p class="hu-nt" style="margin-top:3px">Faltam ${curto(Math.ceil(falta))} XP para o nível ${nf(st.nv + 1)}</p></div>`);
   por('#hu-gps', gp.map(x => { const cd = p.cd[x[0]] || 0, t = x[3] * 1000 * st.des; return `<div style="--c:${DEX.tipos[x[5]][1]}"><i style="transform:scaleX(${(1 - Math.min(1, cd / t)).toFixed(2)})"></i><span>${esc(x[0])}</span><em>${cd > 0 ? Math.ceil(cd / 1000) + ' s' : 'pronto'}</em></div>`; }).join('')); por('#hu-qt', `${S.time.length} de ${H.TIME}`); por('#hu-time', S.time.map((q, i) => `<button class="hu-pk ${q === p ? 'at' : ''} ${q.hp <= 0 ? 'ko' : ''}" data-t="${i}" title="${q === p ? 'Em campo. Clique para abrir a ficha' : q.hp <= 0 ? 'Desmaiado' : 'Clique para colocar em campo'}"><b class="n">${i + 1}</b>${linhaPk(q)}</button>`).join('') + (S.time.length < H.TIME ? `<p class="hu-nt">${S.time.length === H.TIME - 1 ? 'Cabe mais 1 pokémon' : `Cabem mais ${H.TIME - S.time.length} pokémons`} na equipe. Quem você capturar entra aqui.</p>` : ''));
   por('#hu-pl', S.hunt ? `<b>${esc(J.h.e.nome)}</b> Nv ${nf(J.h.nv)}<span>${J.h.e.tipos.map(DEX.etiqueta).join(' ')}</span>` : '<b>Centro Pokémon</b>'); $('.hu-sai').hidden = $('.hu-zo').hidden = !S.hunt;
@@ -250,8 +273,8 @@ function ficha(id, daMochila) {
 function sobre() {
   const s = H.SUPOSTO, c = abrirJ('Regras: o que falta confirmar', `<p>Níveis, XP, dano, recarga dos golpes, ouro, captura, pedras, poções e preços seguem a Wiki do PokeIdle. Os pontos abaixo não estão nela e são uma suposição nossa, que pode mudar.</p>
   <ul><li><b>Ajuda do novato (regra do PokeShow):</b> com treinador abaixo do nível ${s.NOVATO.ate}, o selvagem tem vida ×2 e dano ×0,6, em vez de ×5 e ×1,8. Sem ela, 8 dos 15 iniciais ficavam presos no nível 1.</li><li><b>Começo:</b> ${s.OURO} de ouro, ${s.BOLAS} Poke Balls e ${s.POCOES} Small Potions.</li><li><b>Força do selvagem:</b> qualidade 1,0, potência 1 e IV sorteado de 1 a 32, além da vida ×5 e do dano ×1,8 da Wiki.</li><li><b>Onda:</b> ${s.BANDOS} bandos de ${s.POR_BANDO}, com ${nf(s.ONDA / 1000, 1)} s entre uma onda e outra.</li><li><b>Evolução:</b> o nível pedido é o “Nv ao capturar” do destino, com o Eevee no 80.</li><li><b>Tempos:</b> 1 s entre poções e 5 s para voltar à hunt depois de cair.</li></ul>
-  <h3>O que ainda não entrou</h3><p class="hu-nt">Conta e login, VIP (a pokébola automática está liberada para todos), Dia Sazonal, Prey, Bestiário, boosts, drops raros da Outland, ovos, Mega Evolução, Sacrifício, Habilidades do Inicial, Boss, Torre e Safari.</p>
-  <h3>Progresso</h3><p class="hu-nt">Fica guardado só neste navegador. Limpar os dados do navegador apaga tudo.</p><div class="hu-l"><button class="b off" data-r0>Apagar e escolher outro inicial</button></div>`, true);
+  <h3>O que ainda não entrou</h3><p class="hu-nt">VIP (a pokébola automática está liberada para todos), Dia Sazonal, Prey, Bestiário, boosts, drops raros da Outland, ovos, Mega Evolução, Sacrifício, Habilidades do Inicial, Boss, Torre e Safari.</p>
+  <h3>Progresso</h3><p class="hu-nt">${F ? 'Fica guardado na sua conta.</p>' : 'Fica guardado só neste navegador. Limpar os dados do navegador apaga tudo.</p><div class="hu-l"><button class="b off" data-r0>Apagar e escolher outro inicial</button></div>'}`, true);
   c.onclick = ev => { ev.stopPropagation(); const b = ev.target.closest('[data-r0]'); if (!b) return; if (!b.dataset.ok) { b.dataset.ok = 1; b.classList.remove('off'); b.textContent = 'Confirmar: apagar todo o progresso'; return; } fechar(); try { localStorage.removeItem(CHAVE); } catch (e) { /* sem armazenamento */ } escolher(); };
 }
 
@@ -259,6 +282,7 @@ function sobre() {
 function assumir() { parado = false; guardar(ABA, eu); }
 addEventListener('storage', ev => { if (ev.key !== ABA || !J || !ev.newValue || ev.newValue === eu) return; parado = true; fechar(); const m = $('#hu-meio'); if (m) { delete ult['#hu-meio']; m.innerHTML = '<p>O modo hunt foi aberto em outra aba</p><button class="b ouro">Jogar aqui</button>'; m.querySelector('button').onclick = x => { x.stopPropagation(); comecar(); }; } });
 addEventListener('pagehide', salvar); addEventListener('hashchange', () => fechar()); addEventListener('visibilitychange', () => { if (document.hidden) salvar(); });
-function comecar() { let v = null; try { v = JSON.parse(ler(CHAVE)); } catch (e) { /* progresso ilegível: começa de novo */ } S = H.limpar(cat, v); if (S) jogar(); else { S = J = null; escolher(); } }
-window.Hunt = {abrir(alvo, dex) { DEX = dex; el = alvo; cat = H.catalogo(DEX.dados); new ResizeObserver(() => medir()).observe(el); comecar(); }, get _j() { return J; }, aoAbrir(f) { extensao = f; if (J && cv && cv.isConnected) estender(); }};
+function comecar() { if (F) { S = F.carregar(); if (S) jogar(); else { S = J = null; escolher(); } return; } let v = null; try { v = JSON.parse(ler(CHAVE)); } catch (e) { /* progresso ilegível: começa de novo */ } S = H.limpar(cat, v); if (S) jogar(); else { S = J = null; escolher(); } }
+/* usar(F) troca de onde vem e para onde vai o progresso (conta no servidor); usar(null) volta ao navegador */
+window.Hunt = {usar(f) { salvar(); if (el) fechar(); F = f || null; S = J = null; if (el) comecar(); }, abrir(alvo, dex) { DEX = dex; el = alvo; cat = H.catalogo(DEX.dados); new ResizeObserver(() => medir()).observe(el); comecar(); }, get _j() { return J; }, aoAbrir(f) { extensao = f; if (J && cv && cv.isConnected) estender(); }};
 })();

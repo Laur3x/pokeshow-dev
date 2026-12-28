@@ -37,7 +37,8 @@ function abrir() {
       <div class="dv-n">${resumo()}</div><button class="b ouro" data-ok>${F.alvo ? 'Salvar alterações' : 'Criar pokémon'}</button></div></div>`; }
   else h += `<div class="dv-t"><section><h3>Compras</h3><label class="dv-c"><input type="checkbox" data-g ${cfg.gratis ? 'checked' : ''}>Comprar no Market sem gastar ouro</label><button class="b" data-a="itens">Ganhar 1.000 de cada item</button><button class="b" data-a="pedras">Ganhar 100 mil de cada pedra</button><label>Ouro<input data-ouro inputmode="numeric" value="${S.ouro}"></label><button class="b" data-a="ouro">Definir ouro</button></section>
     <section><h3>Treinador</h3><label>Nível (1 a 200.000)<input data-nt inputmode="numeric" value="${H.nivel(S.xp)}"></label><button class="b" data-a="nt">Definir nível</button><p class="hu-nt">O nível do treinador abre as regiões e as hunts do Mapa.</p><button class="b" data-a="cura">Curar a equipe agora</button></section>
-    <section><h3>Velocidade da caçada</h3><div class="hu-l">${[1, 5, 20, 60].map(v => `<button class="b ${v === cfg.vel ? '' : 'off'}" data-v="${v}">${v}×</button>`).join('')}</div><p class="hu-nt">Vale para XP, ouro, golpes e tempo no chão.</p></section></div>`;
+    <section><h3>Velocidade da caçada</h3><div class="hu-l">${[1, 5, 20, 60].map(v => `<button class="b ${v === cfg.vel ? '' : 'off'}" data-v="${v}">${v}×</button>`).join('')}</div><p class="hu-nt">Vale para XP, ouro, golpes e tempo no chão.</p></section>
+    <section><h3>Testar bicicleta</h3><div class="hu-l">${[['A pé', 1], ...Object.entries(H.BICICLETAS)].map(([n, r]) => `<button class="b ${r === G.J.ritmo ? '' : 'off'}" data-bi="${r}">${n}</button>`).join('')}</div><p class="hu-nt">Só encurta a caminhada. Volta para “A pé” ao recarregar a página.</p></section></div>`;
   const y = G.el.querySelector('dialog .dv-l')?.scrollTop || 0, c = G.abrirJ('Modo dev, só no site de teste', h), L = c.querySelector('.dv-l'); if (L) L.scrollTop = y;
   const ver = () => { const r = c.querySelector('.dv-n'); if (r) r.innerHTML = resumo(); };
   c.oninput = ev => { const t = ev.target, D = t.dataset; if ('q' in D) { busca = t.value; L.innerHTML = lista(); L.scrollTop = 0; } else if (D.c) F[D.c] = t.value; else if (D.iv) F.iv[D.iv] = t.value; else if (D.ref) F.ref[D.ref] = t.value; else if (D.k) F[D.k] = t.checked; else return; ver(); };
@@ -45,6 +46,7 @@ function abrir() {
   c.onclick = ev => { ev.stopPropagation(); const b = ev.target.closest('button'); if (!b) return; const D = b.dataset, val = s => c.querySelector(s).value.replace(/\./g, '');
     if (D.p) { pagina = D.p; abrir(); } else if (D.n) { F.n = +D.n; abrir(); } else if (D.ivTodos) { F.iv = F.iv.map(() => D.ivTodos === 'x' ? 1 + Math.floor(Math.random() * 32) : +D.ivTodos); abrir(); } else if ('ok' in D) { aplicar(); abrir(); }
     else if (D.v) { cfg.vel = +D.v; guarda(); abrir(); }
+    else if (D.bi) { G.J.ritmo = +D.bi; abrir(); }
     else if (D.a) { if (D.a === 'itens') for (const k in H.ITENS) S.itens[k] = (S.itens[k] || 0) + 1000; else if (D.a === 'pedras') for (const k of new Set(Object.values(H.PEDRA))) S.pedras[k] = (S.pedras[k] || 0) + 1e5; else if (D.a === 'ouro') S.ouro = Math.round(lim(val('[data-ouro]'), 0, 1e15, 0)); else if (D.a === 'nt') S.xp = H.xpTotal(Math.round(lim(val('[data-nt]'), 1, NV_MAX, 1))); else for (const p of S.time) { p.hp = 1e15; G.J.st(p); } G.aviso('Feito', '#8dff9a'); G.atualizar(); G.salvar(); abrir(); } };
 }
 function ligar(pecas) {

@@ -79,3 +79,11 @@ dialog.hu-d.f{width:min(860px,calc(100vw - 20px))}.hu-fi{display:grid;gap:12px}.
 .hu-fi .hu-nm{grid-template-columns:repeat(3,minmax(0,1fr))}
 .hu-lado .hu-sl{flex-wrap:nowrap;gap:2px}.hu-lado .hu-sl i{font-size:11px;padding:0 3px;white-space:nowrap}
 .hu-il button.bom{border-color:#5dff7a;box-shadow:0 0 0 2px #5dff7a,0 0 12px #5dff7a99}.hu-pe{background:#7a1f1f;border:2px solid #ff7a5e;border-radius:9px;padding:9px 11px;margin:0;font-size:14px;line-height:1.4}
+
+/* Barra de golpes na cena: raça no ícone e na etiqueta, recarga na sombra que gira e nos segundos */
+.hu-sk{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:5px 3px;width:max-content;max-width:calc(100% - 124px);padding:7px 8px;border-radius:13px;background:#150b12d9;border:2px solid var(--cop);box-shadow:0 6px 18px #0007;z-index:2}.hu-sk[hidden]{display:none}
+.hu-sk>div{position:relative;display:grid;justify-items:center;gap:4px;width:50px;border-radius:9px}.hu-sk .ic{position:relative;display:grid;place-items:center;width:42px;height:42px;font-size:42px;line-height:1;border-radius:50%;background:var(--c);overflow:hidden;box-shadow:0 0 0 2px #0a0508}
+.hu-sk .ic>i{position:absolute;inset:0;border-radius:50%;background:conic-gradient(#0a0508cc calc(var(--q,0)*1turn),#0000 0)}.hu-sk .ic>b{position:absolute;inset:0;display:grid;place-items:center;font-size:16px;font-weight:700;color:#fff;text-shadow:0 0 3px #000,0 1px 3px #000,0 0 6px #000;font-variant-numeric:tabular-nums}
+.hu-sk .pronto .ic{box-shadow:0 0 0 2px #fff3c4,0 0 11px var(--c)}.hu-sk .preso{opacity:.4;filter:grayscale(1)}
+.hu-sk p{position:absolute;left:50%;bottom:calc(100% + 12px);transform:translateX(-50%);width:max-content;max-width:210px;padding:8px 12px;border-radius:9px;background:#1a1018f5;border:2px solid var(--c);font-size:13px;line-height:1.45;text-align:center;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .12s}.hu-sk p strong{display:block;font-size:14px}.hu-sk>div:hover p,.hu-sk>div:focus-visible p{opacity:1;visibility:visible}
+@media(max-width:760px){.hu-sk>div{width:40px}.hu-sk .ic{width:32px;height:32px;font-size:32px}.hu-sk .t{display:none}}
