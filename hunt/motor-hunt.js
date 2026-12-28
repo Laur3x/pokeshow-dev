@@ -241,6 +241,7 @@ class Jogo {
   }
   venderTudo() { const S = this.S, l = S.depot.filter(p => p.col == null && !p.ini); let t = 0; for (const p of l) t += preco(p); S.ouro += t; S.depot = S.depot.filter(p => !l.includes(p)); return {q: l.length, t}; }
   vender(id) { const S = this.S, j = S.depot.findIndex(p => p.id === id); if (j < 0) return 'Só se vende quem está no Depot.'; if (S.depot[j].col != null) return 'Está na Coleção. Devolva ao Depot para vender.'; if (S.depot[j].ini) return 'O pokémon inicial não pode ser vendido.'; S.ouro += preco(S.depot[j]); S.depot.splice(j, 1); return ''; }
+  maxCompra(k) { return Math.min(9999, Math.floor(this.S.ouro / ITENS[k].preco)); }
   comprar(k, q) { const i = ITENS[k], S = this.S; q = int(q, 1, 9999, 1); if (!i) return 'Item desconhecido.'; if (S.ouro < i.preco * q) return 'Ouro insuficiente.'; S.ouro -= i.preco * q; S.itens[k] = (S.itens[k] || 0) + q; return ''; }
   evoluir(id, n) {
     const S = this.S, p = [...S.time, ...S.depot].find(x => x.id === id), o = p && this.cat.evolucoes(p).find(x => x.n === n); if (!o) return 'Essa evolução não existe.'; if (o.shiny) return 'Shiny evolui só com Shiny Stone, que vem da Outland e ainda não existe aqui.'; if (nivel(p.xp) < o.nivel) return `Precisa estar no nível ${o.nivel}.`; if (!(S.pedras[o.pedra] > 0)) return `Falta 1 ${o.pedra} Stone.`;

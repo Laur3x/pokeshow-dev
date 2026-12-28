@@ -1,13 +1,13 @@
 /* Tela do modo hunt: escolha do inicial, caçada, mapa, mochila e market. As regras ficam em motor-hunt.js e o desenho em cenario.js.
    Uso: window.Hunt.abrir(elemento, DEX), com o mesmo DEX que a página entrega ao PvP.
-   Hunt.abrir(elemento, DEX, {teste: true}) mostra a velocidade e o kit de teste: só na prévia, nunca no site. */
+   Hunt.aoAbrir(f) chama f(peças do jogo) sempre que a tela da caçada é montada. O site dos jogadores não usa. */
 (function () {
 'use strict';
 const H = window.HuntMotor, M = window.PvPMotor, CE = window.HuntCenario, FX = window.PvPEfeitos, C = CE.C, CHAVE = 'ps-hunt-1', ABA = 'ps-hunt-aba';
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), nf = (v, d) => Number(v).toLocaleString('pt-BR', {minimumFractionDigits: d || 0, maximumFractionDigits: d || 0});
 const curto = v => v < 1e4 ? nf(v) : v < 1e6 ? nf(v / 1e3, 1) + ' mil' : v < 1e9 ? nf(v / 1e6, 1) + ' mi' : nf(v / 1e9, 1) + ' bi';
 const reduz = matchMedia('(prefers-reduced-motion:reduce)'), CORP = ['#978087','#5fc264','#23a0f0','#b45cf5','#f5b52a'], eu = Math.random().toString(36).slice(2);
-let teste = false, DEX, cat, el, S, J, cv, g, W, Hh, cen, cenDe = '', cam = {x: 0, y: 0, z: 1}, vel = 1, ultimo = 0, sujo = true, tPainel = 0, tGrava = 0, textos = [], voos = [], bat = new Map(), linhas = [], parado = false, bolaSel = 'poke', zoom = 1, dirT = 0, janela = null;
+let extensao = null, DEX, cat, el, S, J, cv, g, W, Hh, cen, cenDe = '', cam = {x: 0, y: 0, z: 1}, ultimo = 0, sujo = true, tPainel = 0, tGrava = 0, textos = [], voos = [], bat = new Map(), linhas = [], parado = false, bolaSel = 'poke', zoom = 1, dirT = 0, janela = null;
 const $ = s => el.querySelector(s), esp = p => cat.por[p.n], nome = p => esp(p).nome;
 const guardar = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* navegador sem espaço ou em modo privado */ } }, ler = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const salvar = () => { if (S && !parado) guardar(CHAVE, JSON.stringify(S)); };
@@ -46,22 +46,22 @@ function jogar() {
   el.innerHTML = `<div class="win hu-top"><div class="hu-tn" id="hu-tn"></div><span class="hu-au" id="hu-ou" title="Ouro"></span><span class="hu-x"></span><button class="b ouro" data-j="mapa">Mapa</button><button class="b" data-j="mochila">Mochila</button><button class="b" data-j="market">Market</button><button class="b off" data-j="sobre">Regras</button></div>
   <div class="hu-g"><div class="hu-lado"><section class="win hu-pn" id="hu-campo"></section><section class="win hu-pn"><h3>Equipe <small id="hu-qt"></small></h3><div class="hu-lado" style="gap:6px;overflow:visible" id="hu-time"></div></section><section class="win hu-pn"><h3>Golpes</h3><div class="hu-gp" id="hu-gps"></div></section></div>
   <div class="hu-ct"><div class="win hu-pal"><canvas aria-label="Cenário da caçada"></canvas><div class="hu-pl" id="hu-pl"></div><button class="b off hu-sai" data-a="sair">Ir para o Centro</button><div class="hu-av" id="hu-av" role="status"></div><div class="hu-zo"><button class="b sq" data-zo="1" aria-label="Aproximar">+</button><button class="b sq" data-zo="-1" aria-label="Afastar">−</button></div><div class="hu-meio" id="hu-meio"></div></div><div class="win hu-log" id="hu-log" aria-label="Registro da caçada"></div></div>
-  <div class="hu-lado"><section class="win hu-pn"><h3>Caídos <small>30 s no chão</small></h3><div class="hu-bs" id="hu-bolas"></div><div class="hu-corpos" id="hu-corpos"></div></section><section class="win hu-pn" id="hu-auto"></section><section class="win hu-pn"><h3>Sessão <small><button class="b off" style="min-height:32px" data-a="zerar">Zerar</button></small></h3><div class="hu-se" id="hu-se"></div></section>
-  ${teste ? `<section class="win hu-pn"><h3>Velocidade de teste</h3><div class="hu-l" id="hu-vel">${[1, 5, 20].map(v => `<button class="b ${v === vel ? '' : 'off'} hu-x" data-v="${v}">${v}×</button>`).join('')}</div><button class="b off" data-a="kit">Ganhar kit de teste</button><p class="hu-nt">O kit dá 100 mil de ouro e 5.000 pedras de cada raça do pokémon em campo, para testar evolução e refino. Esta caixa sai na versão final.</p></section>` : ''}</div></div>`;
-  cv = $('canvas'); medir(); cv.onclick = clicarCena; J = new H.Jogo(cat, S, evento); cenDe = ''; auto(); sujo = true; ultimo = performance.now(); painel(true); requestAnimationFrame(quadro);
+  <div class="hu-lado"><section class="win hu-pn"><h3>Caídos <small>30 s no chão</small></h3><div class="hu-bs" id="hu-bolas"></div><div class="hu-corpos" id="hu-corpos"></div></section><section class="win hu-pn" id="hu-auto"></section><section class="win hu-pn"><h3>Sessão <small><button class="b off" style="min-height:32px" data-a="zerar">Zerar</button></small></h3><div class="hu-se" id="hu-se"></div></section></div></div>`;
+  cv = $('canvas'); medir(); cv.onclick = clicarCena; J = new H.Jogo(cat, S, evento); cenDe = ''; auto(); sujo = true; ultimo = performance.now(); painel(true); estender(); requestAnimationFrame(quadro);
 }
+function estender() { if (extensao) extensao({J, S, cat, DEX, H, M, el, abrirJ, fechar, salvar, aviso, icone, pedraIco, atualizar() { sujo = true; }}); }
 function medir() { if (!cv || !cv.isConnected) return; const d = Math.min(1.5, devicePixelRatio || 1), r = cv.parentElement.getBoundingClientRect(); W = r.width; Hh = r.height; cv.width = W * d; cv.height = Hh * d; g = cv.getContext('2d'); cam.d = d; cam.b = Math.max(.6, Math.min(1.25, Math.max(Hh / (13 * C), W / (22 * C)))); cam.z = cam.b * zoom; FX.preparar(g, C); }
 
 /* ---------- O que acontece na caçada ---------- */
 const quem = u => u === J.eu ? J.p : null, meioXY = u => { const [x, y] = pos(u); return [x, y - C * .45]; };
-const quieto = () => document.hidden || !cv.offsetWidth || reduz.matches || vel > 5;
+const quieto = () => document.hidden || !cv.offsetWidth || reduz.matches;
 const texto = (u, t, cor, s, y) => { if (textos.length < 40) { const [a, b] = meioXY(u); textos.push({x: a + (Math.random() - .5) * 22, y: b - (y || 18), t, cor, s: s || 17, i: 0}); } };
 function diz(h) { linhas.push(h); if (linhas.length > 60) linhas.shift(); sujo = true; diz.novo = true; }
 function aviso(t, cor) { const a = $('#hu-av'); if (!a) return; const d = document.createElement('div'); d.textContent = t; if (cor) d.style.setProperty('--k', cor); a.append(d); while (a.children.length > 2) a.firstChild.remove(); setTimeout(() => d.remove(), 3600); }
 function evento(o) {
   const nv = J && J.h ? J.h.nv : 0, alvo = J && J.h ? J.h.e.nome : '';
   if (o.k === 'golpe') {
-    if (quieto() || !J.ter) return; const [x, y] = meioXY(o.de), [X, Y] = meioXY(o.em); bat.set(o.de, {t: 0, dx: X - x, dy: Y - y}); if (!o.g.basico || vel === 1) FX.golpe(o.g.tipo, x, y, X, Y, o.g.poder, o.g.fis);
+    if (quieto() || !J.ter) return; const [x, y] = meioXY(o.de), [X, Y] = meioXY(o.em); bat.set(o.de, {t: 0, dx: X - x, dy: Y - y}); FX.golpe(o.g.tipo, x, y, X, Y, o.g.poder, o.g.fis);
     const em = o.em, t = nf(o.v), c = o.g.ef > 1 ? '#ffd84a' : o.g.ef < 1 ? '#b9b1c9' : '#fff'; atrasa(180, () => { texto(em, t, o.meu ? c : '#ff8a7a', o.g.ef > 1 ? 21 : 17); bat.set(em, {...bat.get(em), hit: 0}); }); if (!o.g.basico && o.meu) texto(o.de, o.g.nome, '#fff2c8', 13, 46);
   } else if (o.k === 'cai') { diz(`<b>${esc(alvo)}</b> derrotado: ${nf(o.xp)} XP e <span class="o">${nf(o.ouro.total)} de ouro</span> (${nf(o.ouro.bonus)} de bônus)`); if (!quieto()) { const [x, y] = meioXY(o.em); FX.queda(x, y); texto(o.em, '+' + nf(o.ouro.total), '#ffc85c', 15, 4); } }
   else if (o.k === 'pedra') { diz(`Caiu <span class="o">1 ${esc(o.d)} Stone</span>!`); aviso(`Caiu 1 ${o.d} Stone!`, '#ffc85c'); }
@@ -110,23 +110,23 @@ function cena(dt, agora) {
   fila.sort((a, b) => a[0] - b[0]); for (const f of fila) f[1]();
   for (const v of voos) voo(v, dt);
   voos = voos.filter(v => !v.pronto);
-  if (caca && !reduz.matches) { g.save(); cena.treme = FX.quadro(Math.min(dt, 60) * Math.min(vel, 5), L, A); g.restore(); }
+  if (caca && !reduz.matches) { g.save(); cena.treme = FX.quadro(Math.min(dt, 60), L, A); g.restore(); }
   for (const t of textos) { t.i += dt; const q = t.i / 900; g.globalAlpha = q > .6 ? (1 - q) / .4 : 1; g.font = `700 ${t.s * (q < .1 ? 1.3 - q * 3 : 1)}px Rubik,sans-serif`; g.textAlign = 'center'; g.lineWidth = 4; g.lineJoin = 'round'; g.strokeStyle = '#1a0a12'; const y = t.y - 34 * (1 - (1 - q) ** 2); g.strokeText(t.t, t.x, y); g.fillStyle = t.cor; g.fillText(t.t, t.x, y); } g.globalAlpha = 1; textos = textos.filter(t => t.i < 890);
   for (const [u, b] of bat) { b.t += dt; if (b.hit != null) b.hit += dt; if (b.t > 500 && !(b.hit < 200)) bat.delete(u); }
   g.setTransform(d, 0, 0, d, 0, 0); for (const c of [cen.b.l, cen.luz]) if (c) { g.fillStyle = c; g.fillRect(0, 0, W, Hh); } if (!reduz.matches) CE.ambiente(g, cen.b.k, W, Hh, agora);
 }
 function voo(v, dt) {                   // a bola voa, abre, balança três vezes e fecha ou estoura
-  v.t += dt * Math.min(vel, 3); const t = v.t, [ax, ay] = v.de, [bx, by] = v.a, e = cat.por[v.em.n], Y = by - 12;
+  v.t += dt; const t = v.t, [ax, ay] = v.de, [bx, by] = v.a, e = cat.por[v.em.n], Y = by - 12;
   if (t < 430) { const k = t / 430; bicho(e, v.shiny, bx, by, false, 0, {deitado: 1}); CE.pokebola(g, ax + (bx - ax) * k, ay - 40 + (Y - ay + 40) * k - Math.sin(k * Math.PI) * 90, 12, v.bola, k * 12); }
   else if (t < 720) { const k = (t - 430) / 290; bicho(e, v.shiny, bx, by - k * 14, false, 0, {s: Math.max(.05, 1 - k)}); g.globalAlpha = 1 - k; g.fillStyle = v.shiny ? '#ffe45a' : '#ff8a9a'; g.beginPath(); g.arc(bx, by - 26, 44 * k + 6, 0, 7); g.fill(); g.globalAlpha = 1; CE.pokebola(g, bx, Y - 22 * (1 - k), 12, v.bola, 0, true); }
   else if (t < 2100) { const k = (t - 720) / 460, q = k % 1; CE.pokebola(g, bx, Y, 13, v.bola, q < .6 ? Math.sin(q / .6 * Math.PI * 2) * .5 : 0, q < .3); }
   else { if (!v.feito) { v.feito = true; v.fim(); if (v.ok) FX.aura('ELECTRIC', bx, by - 26); else FX.queda(bx, by - 26); } if (v.ok && t < 2700) { g.globalAlpha = 1 - (t - 2100) / 600; CE.pokebola(g, bx, Y, 13, v.bola, 0, true); g.globalAlpha = 1; } else v.pronto = true; }
 }
-function avancar(agora) { const dt = Math.max(0, Math.min(300000, agora - ultimo)); ultimo = agora; if (!parado) J.andar(dt * vel); return dt; }
+function avancar(agora) { const dt = Math.max(0, Math.min(300000, agora - ultimo)); ultimo = agora; if (!parado) J.andar(dt); return dt; }
 function quadro(agora) {
   if (!J || !cv || !cv.isConnected) return; requestAnimationFrame(quadro); if (parado) { ultimo = agora; return; }
   if (!cv.offsetWidth) { avancar(agora); if ((tGrava += 16) > 5000) { tGrava = 0; salvar(); } return; }   // em outra tela do site a caçada segue, sem desenhar
-  const dt = avancar(agora); for (const f of fila) if ((f.t -= dt * Math.min(vel, 3)) <= 0) f.f(); fila = fila.filter(f => f.t > 0); cena(Math.min(dt, 100), agora);
+  const dt = avancar(agora); for (const f of fila) if ((f.t -= dt) <= 0) f.f(); fila = fila.filter(f => f.t > 0); cena(Math.min(dt, 100), agora);
   if ((tPainel += dt) > 200 || sujo) { tPainel = 0; painel(); } if ((tGrava += dt) > 5000) { tGrava = 0; salvar(); }
 }
 setInterval(() => { if (document.hidden && J && !parado) { avancar(performance.now()); salvar(); } }, 1000);   // aba em segundo plano: a caçada continua
@@ -164,9 +164,8 @@ function toque(ev) {
   const b = ev.target.closest('button'); if (!b || !S || !J) return; const D = b.dataset;
   if (D.j) ({mapa, mochila, market, sobre})[D.j](); else if (D.c) faz(J.arremessar(D.c, bolaSel)); else if (D.b) { bolaSel = D.b; if (!S.itens[D.b]) aviso(`Você não tem ${H.ITENS[D.b].nome}. Compre no Market.`, '#ff9a3c'); sujo = true; } else if (D.f) ficha(D.f); else if (D.t) { if (+D.t === S.ativo) ficha(J.p.id); else faz(J.trocar(+D.t)); }
   else if (D.s) { S.auto[D.s] = !S.auto[D.s]; if (D.s === 'bola' && S.auto.bola && !S.auto.bolas.length) S.auto.bolas = ['poke']; auto(); salvar(); } else if (D.ab) { const l = S.auto.bolas, i = l.indexOf(D.ab); if (i >= 0) l.splice(i, 1); else l.push(D.ab); auto(); salvar(); }
-  else if (D.v) { vel = +D.v; FX.limpar(); fila = []; voos.forEach(v => v.feito || v.fim()); voos = []; for (const x of $('#hu-vel').children) x.classList.toggle('off', +x.dataset.v !== vel); }
   else if (D.zo) { zoom = Math.max(.7, Math.min(1.7, zoom * (D.zo > 0 ? 1.2 : 1 / 1.2))); cam.z = cam.b * zoom; }
-  else if (D.a === 'sair') faz(J.sair()); else if (D.a === 'curar') { J.curar(); sujo = true; } else if (D.a === 'voltar') faz(J.entrar(S.ultima)); else if (D.a === 'kit') { S.ouro += 1e5; for (const k of cat.pedras(esp(J.p))) S.pedras[k] = (S.pedras[k] || 0) + 5000; aviso('Kit de teste recebido', '#ffc85c'); sujo = true; salvar(); } else if (D.a === 'zerar') { S.sessao = H.sessao(); sujo = true; }
+  else if (D.a === 'sair') faz(J.sair()); else if (D.a === 'curar') { J.curar(); sujo = true; } else if (D.a === 'voltar') faz(J.entrar(S.ultima)); else if (D.a === 'zerar') { S.sessao = H.sessao(); sujo = true; }
 }
 
 /* ---------- Janelas ---------- */
@@ -214,7 +213,7 @@ function mochila() {
     else if ('ap' in D) { faz(J.apagarPasta(BO.pasta)); BO.pasta = 0; salvar(); mochila(); } else if ('vt' in D) { if (D.ok) { const r = J.venderTudo(); diz(`${nf(r.q)} pokémons vendidos por <span class="o">${nf(r.t)} de ouro</span>`); salvar(); mochila(); } else { D.ok = 1; b.classList.remove('off'); b.textContent = `Confirmar: vender ${nf(dep.filter(p => !p.ini).length)} por ${nf(dep.filter(p => !p.ini).reduce((t, p) => t + H.preco(p), 0))}`; } } };
 }
 function market() {
-  const s = janela?.querySelector('.hu-cp')?.scrollTop || 0, faixa = (t, k) => `<h3>${t}</h3><div class="hu-pr">${H.doTipo(k).map(i => { const o = H.ITENS[i], ef = o.ef ? `Eficiência ×${o.ef}` : o.cura ? `+${nf(o.cura)} de vida` : o.tipo === 'revive' ? `Levanta com ${o.pct * 100}% da vida` : `Cura ${o.pct * 100}% da vida`; return `<div>${icone(i)}<span><strong>${o.nome}</strong><small>${ef}<br>${nf(o.preco)} de ouro, você tem ${nf(S.itens[i] || 0)}</small></span><span class="hu-l">${[1, 10, 100].map(q => `<button class="b ${q === 1 ? 'off' : ''}" data-k="${i}" data-q="${q}" ${S.ouro < o.preco * q ? 'disabled' : ''}>×${q}</button>`).join('')}<button class="b" data-k="${i}" data-q="${Math.min(9999, Math.floor(S.ouro / o.preco))}" ${S.ouro < o.preco ? 'disabled' : ''} title="Comprar o máximo que o ouro permite">Máx</button></span></div>`; }).join('')}</div>`;
+  const s = janela?.querySelector('.hu-cp')?.scrollTop || 0, faixa = (t, k) => `<h3>${t}</h3><div class="hu-pr">${H.doTipo(k).map(i => { const o = H.ITENS[i], ef = o.ef ? `Eficiência ×${o.ef}` : o.cura ? `+${nf(o.cura)} de vida` : o.tipo === 'revive' ? `Levanta com ${o.pct * 100}% da vida` : `Cura ${o.pct * 100}% da vida`; return `<div>${icone(i)}<span><strong>${o.nome}</strong><small>${ef}<br>${nf(o.preco)} de ouro, você tem ${nf(S.itens[i] || 0)}</small></span><span class="hu-l">${[1, 10, 100].map(q => `<button class="b ${q === 1 ? 'off' : ''}" data-k="${i}" data-q="${q}" ${J.maxCompra(i) < q ? 'disabled' : ''}>×${q}</button>`).join('')}<button class="b" data-k="${i}" data-q="${J.maxCompra(i)}" ${J.maxCompra(i) < 1 ? 'disabled' : ''} title="Comprar o máximo que o ouro permite">Máx</button></span></div>`; }).join('')}</div>`;
   const c = abrirJ('Market', `<p class="hu-au">${nf(S.ouro)}</p>${faixa('Pokébolas', 'bola')}${faixa('Poções', 'pocao')}${faixa('Revives', 'revive')}<p class="hu-nt">Preços e efeitos da Wiki do jogo. Para vender um pokémon, abra a ficha dele na Mochila: só quem está no Depot pode ser vendido.</p>`); c.scrollTop = s;
   c.onclick = ev => { ev.stopPropagation(); const b = ev.target.closest('[data-k]'); if (b && faz(J.comprar(b.dataset.k, +b.dataset.q))) { salvar(); market(); } };
 }
@@ -261,5 +260,5 @@ function assumir() { parado = false; guardar(ABA, eu); }
 addEventListener('storage', ev => { if (ev.key !== ABA || !J || !ev.newValue || ev.newValue === eu) return; parado = true; fechar(); const m = $('#hu-meio'); if (m) { delete ult['#hu-meio']; m.innerHTML = '<p>O modo hunt foi aberto em outra aba</p><button class="b ouro">Jogar aqui</button>'; m.querySelector('button').onclick = x => { x.stopPropagation(); comecar(); }; } });
 addEventListener('pagehide', salvar); addEventListener('hashchange', () => fechar()); addEventListener('visibilitychange', () => { if (document.hidden) salvar(); });
 function comecar() { let v = null; try { v = JSON.parse(ler(CHAVE)); } catch (e) { /* progresso ilegível: começa de novo */ } S = H.limpar(cat, v); if (S) jogar(); else { S = J = null; escolher(); } }
-window.Hunt = {abrir(alvo, dex, opc) { teste = !!(opc && opc.teste); DEX = dex; el = alvo; cat = H.catalogo(DEX.dados); new ResizeObserver(() => medir()).observe(el); comecar(); }, get _j() { return J; }};
+window.Hunt = {abrir(alvo, dex) { DEX = dex; el = alvo; cat = H.catalogo(DEX.dados); new ResizeObserver(() => medir()).observe(el); comecar(); }, get _j() { return J; }, aoAbrir(f) { extensao = f; if (J && cv && cv.isConnected) estender(); }};
 })();
