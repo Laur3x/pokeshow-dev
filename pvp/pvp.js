@@ -84,6 +84,7 @@ function ficha() {
 <div class="pv-l"><button class="b off" data-ivs="1">IV 1</button><button class="b off" data-ivs="16">IV 16</button><button class="b off" data-ivs="32">IV 32</button><button class="b off" data-sorte>Sortear captura</button></div>
 <div class="pv-2"><label class="pv-f">Z-Move<select id="pv-z"><option value="">Sem Z-Move</option>${e.tipos.map(t => `<option${p.z === t ? ' selected' : ''}>${t}</option>`).join('')}</select></label><label class="pv-f">Bate como<select id="pv-zf"${p.z ? '' : ' disabled'}><option value="">Especial</option><option value="1"${p.zFis ? ' selected' : ''}>Físico</option></select></label></div>
 <div class="pv-kp" id="pv-kp"></div>
+${DEX.batalha ? `<div class="pv-f">Raças em batalha${DEX.batalha(e)}</div>` : ''}
 <p class="pv-nt">${e.passiva ? `<b>${esc(e.passiva[0])}</b>, ${esc(e.passiva[1])}: ${esc(e.passiva[2])}` : 'Esta espécie não tem passiva no PvP.'}${leg ? ' Lendários e míticos têm ×4 em todos os stats, por isso não têm nota.' : ''}</p>
 <details><summary>Golpes</summary><div class="scroll"><table><thead><tr><th>Golpe</th><th>Raça</th><th>Poder</th><th>Recarga</th></tr></thead><tbody>${e.golpes.map(g => `<tr><td>${esc(g[0])}${g[1] > 1 ? ' (Nv ' + g[1] + ')' : ''}</td><td>${DEX.etiqueta(g[5])}</td><td>${g[2]} ${g[4] === 'F' ? 'Fís.' : 'Esp.'}</td><td>${nf(g[3], 1)} s</td></tr>`).join('')}</tbody></table></div></details></section>`;
   numeros();

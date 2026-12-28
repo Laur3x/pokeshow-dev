@@ -2,7 +2,7 @@
 <html lang="pt-BR"><head><meta charset="utf-8">
 <title>PokeShow</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<!--ambiente--><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-hOyrm6fkDTYu0rSxmoWQSv/urapQeT619kuQR6XiexY='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://swhkemyofilqkqogexpl.supabase.co; base-uri 'none'; form-action 'none'"><meta name="robots" content="noindex,nofollow"><!--/ambiente--><meta name="referrer" content="strict-origin-when-cross-origin"><link rel="icon" href="icone.svg"><link rel="stylesheet" href="fonte/rubik.css?v=e44db0e7"><script src="ambiente.js?v=4c43d338"></script>
+<!--ambiente--><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-7sY+HQ4R4qcvxkXZ/EUmJyiBmvvQzeIfXS9BPpNfQ/0='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://swhkemyofilqkqogexpl.supabase.co; base-uri 'none'; form-action 'none'"><meta name="robots" content="noindex,nofollow"><!--/ambiente--><meta name="referrer" content="strict-origin-when-cross-origin"><link rel="icon" href="icone.svg"><link rel="stylesheet" href="fonte/rubik.css?v=e44db0e7"><script src="ambiente.js?v=7fb6d9aa"></script>
 <style>
 :root{color-scheme:dark;--night:#141a33;--win:#4b262e;--win2:#5d323a;--cop:#b06c40;--well:#1a1018;--well2:#261722;--ink:#fbf1ee;--dim:#c9aab0;--pink:#ec8fc6;--gold:#ffc85c;--pur:#8a4bb0;--ease:cubic-bezier(.2,.8,.2,1)}
 *{box-sizing:border-box;min-width:0}
@@ -79,8 +79,7 @@ svg{display:block;width:100%;max-width:270px;margin:0 auto 6px}svg text{fill:var
 .st{display:grid;grid-template-columns:54px 1fr 32px;gap:10px;align-items:center;font-size:14px;margin:6px 0}.st b{text-align:end;font-weight:600}.st span{color:var(--dim)}
 .st i{height:8px;background:#38222f;border-radius:9px;overflow:hidden}.st i::before{content:"";display:block;height:100%;width:var(--w);background:var(--c1);filter:brightness(1.15);border-radius:9px;animation:gr .5s var(--ease)}@keyframes gr{from{width:0}}
 .bt{display:flex;justify-content:space-between;font-weight:600;margin-top:12px;padding-top:10px;border-top:1px solid #35212c}.bt b{color:var(--gold);font-size:18px;line-height:1.2}
-.ef{display:grid;gap:12px;font-size:14px;font-weight:500}.ef div{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
-.e{display:inline-flex;gap:5px;align-items:center;color:var(--ink);font-size:13px}
+.bat{margin:0;display:grid;gap:9px;background:var(--well);border-radius:9px;padding:11px 12px}.bat>div{display:flex;flex-wrap:wrap;gap:5px 10px}.bat dt{flex:0 0 118px;color:var(--h);font-weight:600;font-size:14px;line-height:1.2}.bat small{display:block;font-weight:400;font-size:12px;color:var(--dim)}.bat dd{margin:0;flex:1 1 210px;display:flex;flex-wrap:wrap;gap:5px}.bat dd span:not([class]){display:inline-flex;gap:5px;align-items:center;font-size:13px;font-weight:600;color:var(--h);border:1.5px solid var(--h);border-radius:7px;padding:3px 6px 3px 4px}.bat em{font-style:normal;font-size:14px;color:var(--dim)}
 .evo{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}.evo>span{color:var(--gold);font-weight:600;font-size:22px}.evo>span[style]{flex:1 0 100%;text-align:center;color:var(--dim);font-weight:500}
 .fx{position:absolute;inset:0;--th:104px;--tw:227px;background:var(--fx) 50% 0/var(--tw) var(--th);pointer-events:none}
 .fx-u,.fx-d{bottom:calc(-1*var(--th));animation:fu var(--s) linear infinite}.fx-d{animation-direction:reverse}.fx-s{right:calc(-1*var(--tw));animation:fs var(--s) linear infinite reverse}.fx-t{animation:ft var(--s) ease-in-out infinite alternate}.fx-f{animation:ff var(--s) linear infinite}
@@ -131,7 +130,7 @@ body{padding:12px;display:grid;gap:14px;grid-template-rows:auto minmax(0,1fr)}
 <div id="list" aria-label="Espécies"><div id="cards"></div><div class="scroll" id="big" hidden></div><div id="more"></div>
 <footer><span id="fresh"></span> Ferramenta de fã. Pokémon © Nintendo, Game Freak, Creatures e The Pokémon Company. Sprites dos projetos pokeemerald-expansion (megas por princess-phoenix, larryturbo e kidkatt) e PokeAPI: podem ter pequenas diferenças em relação aos do jogo.</footer></div></section>
 <aside id="sheet" class="win" aria-label="Ficha da espécie" hidden></aside></main>
-<script src="pvp/motor.js?v=23d3516c"></script><script src="pvp/efeitos.js?v=90e90e97"></script><script src="pvp/pvp.js?v=450a73bb"></script><script src="hunt/motor-hunt.js?v=f094544f"></script><script src="hunt/cenario.js?v=fc87bc72"></script><script src="hunt/hunt.js?v=3cdcfd4f"></script>
+<script src="pvp/motor.js?v=23d3516c"></script><script src="pvp/efeitos.js?v=90e90e97"></script><script src="pvp/pvp.js?v=f7ea7cec"></script><script src="hunt/motor-hunt.js?v=f094544f"></script><script src="hunt/cenario.js?v=fc87bc72"></script><script src="hunt/hunt.js?v=f68f2440"></script>
 <script>
 {
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),nf=v=>v==null?'—':v.toLocaleString('pt-BR'),pad=n=>'#'+String(n).padStart(3,'0');
@@ -307,20 +306,20 @@ function radar(s){
   const O=[0,1,2,5,4,3],L=['HP','ATK','DEF','SPD','SP.DEF','SP.ATK'],P=(i,k)=>[135+Math.sin(i*Math.PI/3)*k,100-Math.cos(i*Math.PI/3)*k],pt=f=>O.map((_,i)=>P(i,f(i)).map(v=>v.toFixed(1)).join()).join(' ');
   return `<svg viewBox="0 0 270 202" role="img" aria-label="Gráfico dos stats base">${[70,46,23].map(k=>`<polygon points="${pt(()=>k)}" fill="none" stroke="#5e3c4a"/>`).join('')}<polygon points="${pt(i=>Math.min(1,s[O[i]]/200)*70)}" fill="#8a4aa899" stroke="#d38ae0" stroke-width="2"/>${L.map((l,i)=>{const [x,y]=P(i,86);return `<text x="${x+(i===1||i===2?16:i>3?-16:0)}" y="${y+5}">${l}</text>`}).join('')}</svg>`;
 }
+// quadro "Raças em batalha": com quais raças a espécie é boa e com quais é ruim (tabela da Wiki do jogo). Usado na Pokedex, na Hunt e no PvP.
+const batalha=d=>{const m=K.map(a=>[a,mult(a,d.tipos)]),so=(...v)=>v.flatMap(x=>m.filter(y=>y[1]===x));
+  return `<dl class="bat">${[['Forte contra','bate mais nelas',K.filter(t=>d.tipos.some(a=>mult(a,[t])===2)).map(t=>[t,2]),'#7bd77f'],['Fraco contra','apanha mais delas',so(4,2),'#ff7168'],['Resiste a','apanha menos delas',so(.25,.5),'#f0a045'],['Imune a','não leva dano',so(0),'#c3bcd2']].filter((l,i)=>l[2].length||!i).map(([l,x,r,h])=>`<div style="--h:${h}"><dt>${l}<small>${x}</small></dt><dd>${r.map(([t,v])=>`<span>${chip(t)}×${nf(v)}</span>`).join('')||'<em>Nenhuma raça</em>'}</dd></div>`).join('')}</dl>`};
 function sheet(n){
   const d=by[n];if(!d)return;cur=n;ms=[-1,1];
-  const eg={};for(const a of K){const m=mult(a,d.tipos);if(m!==1)(eg[m]??=[]).push(a)}
-  const strong=K.filter(t=>d.tipos.some(a=>mult(a,[t])===2)),E=(l,h)=>l.map(([t,m])=>`<span class="e">${chip(t)}×${nf(m)}</span>`).join(''),pk=ks=>ks.flatMap(k=>(eg[k]||[]).map(t=>[t,k]));
   const leg=d.selos.includes('LENDÁRIO')||d.selos.includes('MÍTICO'),sh=d.shiny==='sim',cp=s=>s.toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase()),sep=Math.max(d.stats[0],d.stats[1]),st=[...new Set(d.tipos.map(t=>STONE[t]))];
-  const eff=[['Forte contra',strong.map(t=>[t,2]),'#7bd77f'],['Fraco contra',pk([4,2]),'#ff7168'],['Resiste a',pk([.5,.25]),'#f0a045'],['Imune a',pk([0]),'#b9b1c9']].filter(x=>x[1].length);
   const gr=d.grupo==='Formas'?'Forma alternativa':d.grupo==='Mega'?'':GR.find(g=>g[0]===d.grupo)[1];
   $('sheet').innerHTML=`<div class="head"><h2 tabindex="-1"><small>${pad(d.n)}</small>${esc(d.nome)}</h2><button class="b sq" id="pv" aria-label="Espécie anterior">◀</button><button class="b sq" id="nx" aria-label="Próxima espécie">▶</button><button class="b sq" id="x" aria-label="Fechar ficha">✕</button></div><div id="body">
 <div class="id">${fx(d.tipos[0])}<div class="stages"><div class="stage">${spr(d)}<span>${sh?'Forma comum':'Espécie'}</span></div>${sh?`<div class="stage y">${spr(d,1)}<span>Forma shiny</span></div>`:''}</div><div class="tg">${d.tipos.map(chip).join('')}${d.selos.map(s=>`<span class="tag">${esc(cp(s))}</span>`).join('')}${gr?`<span class="tag">${esc(gr)}</span>`:''}</div></div>
 <div class="k"><div>Nível na hunt<b>${d.nv==null?'Sem hunt':nf(d.nv)}</b></div><div>Nível ao capturar<b>${nf(d.nvcap)}</b></div><div>O NPC paga<b>${d.preco===0?'Não vende':nf(d.preco)}</b></div><div class="hl">Alcance no PvP<b>${RC[d.alcance]}</b>${CL[d.alcance]}${d.conferido?'':' (calculado)'}</div></div>
+<section class="p"><h3>Raças em batalha</h3>${batalha(d)}<p class="nt">Na hunt a diferença é maior: ×2 vira ×2,5, ×4 vira ×5,5, ×0,5 vira ×0,33 e ×0,25 vira ×0,17.</p></section>
 ${evo(d)}
 <div class="cols"><div><section class="p"><h3>Stats base</h3>${radar(d.stats)}<div class="dk">${['HP','ATK','DEF','SP.ATK','SP.DEF','SPD'].map((s,i)=>`<div class="st"><span>${s}</span><i style="--w:${Math.min(100,d.stats[i]/2)}%"></i><b>${d.stats[i]}</b></div>`).join('')}<div class="bt"><span>BST TOTAL</span><b>${d.total}</b></div></div><p class="nt">${leg?'Antes do bônus de ×4 que lendários e míticos têm em todos os stats, e de nível, IV, qualidade e potência.':'Antes de nível, IV, qualidade e potência.'}</p></section></div>
-<div><section class="p"><h3>Tipos em batalha</h3><div class="dk ef">${eff.map(([l,x,h])=>`<div style="display:block;margin:0"><span style="color:${h}">${l}</span><div>${E(x,h)}</div></div>`).join('')}</div><p class="nt">Na hunt: ×2 vira ×2,5, ×4 vira ×5,5, ×0,5 vira ×0,33 e ×0,25 vira ×0,17.</p></section>
-<section class="p"><h3>Passiva no PvP</h3>${d.passiva?`<div class="dk ps"><b>${esc(d.passiva[0])}</b><br>Quando: ${esc(d.passiva[1])}.<br>${esc(d.passiva[2])}</div>`:'<p class="dk">Este pokémon não tem passiva no PvP.</p>'}</section>
+<div><section class="p"><h3>Passiva no PvP</h3>${d.passiva?`<div class="dk ps"><b>${esc(d.passiva[0])}</b><br>Quando: ${esc(d.passiva[1])}.<br>${esc(d.passiva[2])}</div>`:'<p class="dk">Este pokémon não tem passiva no PvP.</p>'}</section>
 <section class="p"><h3>Como sai o alcance</h3><p class="dk">${d.conferido?`${RC[d.alcance]}, conferido na ficha do jogo.`:`SP.ATK ${d.stats[3]} − ${sep} (o maior entre ATK e HP) = ${d.stats[3]-sep}, o que dá ${RC[d.alcance].toLowerCase()}. Em 192 espécies o jogo definiu o alcance à mão, então confira na ficha do jogo.`}</p></section></div></div>
 <section class="p"><h3>Golpes</h3><div class="scroll" id="mv"></div><p class="nt">Toque num título para ordenar. Dano/s é o dano base dividido pelo cooldown.</p></section>
 ${d.beast!=null?`<section class="p"><h3>Potência</h3><div class="pw">${[['P1','74,5%','—','#978087'],['P2','20,0%','+5%','#5fc264'],['P3','5,00%','+10%','#23a0f0'],['P4','0,50%','+25%','#b45cf5'],['P5','0,0050%','+100%','#f5b52a']].map(([p,c,b,k])=>`<div><i style="--c:${k}">${p}</i><b>${c}</b>${b}</div>`).join('')}</div><p class="nt">Sorteada uma vez, na captura, e nunca muda. O bônus vale para os seis stats.</p></section>`:''}
@@ -336,7 +335,7 @@ const go=n=>{if(location.hash==='#p-'+n)sheet(n);else location.hash='p-'+n};
 const close=()=>{location.hash==='#lista'?shut():location.hash='lista'};
 function step(k){const i=R.findIndex(d=>d.n===cur);const d=R[i<0?0:(i+k+R.length)%R.length];if(d){const old=document.activeElement?.id;go(d.n);while(shown<R.length&&!document.querySelector(`#list [data-n="${d.n}"]`))add();setTimeout(()=>{document.querySelector(`#list [data-n="${d.n}"]`)?.scrollIntoView({block:'nearest'});if(old==='pv'||old==='nx')$(old)?.focus()},30)}}
 // Telas: #inicio, #lista (Pokedex), #p-<n> (ficha) e #pvp
-const DEX=window.DEX={get dados(){return A},por:by,tipos:T,sprite:spr,etiqueta:chip,ambiente:fx,cor:C1,mult,numero:nf};
+const DEX=window.DEX={get dados(){return A},por:by,tipos:T,sprite:spr,etiqueta:chip,ambiente:fx,cor:C1,mult,batalha,numero:nf};
 let pvpOn=false,huntOn=false;
 // PvP e Hunt usam o mesmo desenhista de efeitos: cada tela só fica com ele enquanto está aberta
 const FXS=window.PvPEfeitos,telaFx={},prepara=FXS?.preparar;
