@@ -26,8 +26,8 @@ function faixa() {
   let f = pal.querySelector('.eq-f'); if (!f) { f = document.createElement('div'); f.className = 'eq-f'; pal.append(f); }
   const t = J?.relogio || 0, l = J && J.S?.hunt !== undefined ? Object.keys(TIPOS).map(k => (J.bonus || []).filter(b => b.tipo === k && b.fim > t).sort((a, b) => a.ini - b.ini)[0]).filter(Boolean) : [];
   // VIP: o selo de metal e quanto falta, junto dos bônus do servidor
-  const v = J?.vip ? `<span style="--c:#ffd25a"><i class="vip-selo">VIP</i><b>XP +${nf((window.HuntMotor.VIP.xp - 1) * 100)}%</b><em>${dura(J.S.vip - t)}</em></span>` : '';
-  const h = v + l.map(b => { const T = TIPOS[b.tipo], ja = b.ini <= t; return `<span class="${ja ? '' : 'vem'}" style="--c:${T.cor}">${ico(b.tipo)}<b>${T.nome} +${nf(b.pct)}%</b><em>${ja ? '' : 'em '}${dura((ja ? b.fim : b.ini) - t)}</em></span>`; }).join('');
+  const v = J?.vip ? `<button data-j="bonus" title="Ver os bônus ativos" style="--c:#ffd25a"><i class="vip-selo">VIP</i><b>XP +${nf((window.HuntMotor.VIP.xp - 1) * 100)}%</b><em>${dura(J.S.vip - t)}</em></button>` : '';
+  const h = v + l.map(b => { const T = TIPOS[b.tipo], ja = b.ini <= t; return `<button data-j="bonus" title="Ver os bônus ativos" class="${ja ? '' : 'vem'}" style="--c:${T.cor}">${ico(b.tipo)}<b>${T.nome} +${nf(b.pct)}%</b><em>${ja ? '' : 'em '}${dura((ja ? b.fim : b.ini) - t)}</em></button>`; }).join('');
   if (f._h !== h) { f._h = h; f.innerHTML = h; if (l.length) f.dataset.tour = 'bonus'; else delete f.dataset.tour; }
 }
 setInterval(() => { if (!document.hidden) faixa(); }, 1000);

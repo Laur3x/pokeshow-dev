@@ -47,12 +47,12 @@ ITENS.aoe = {nome: 'Disco AoE', preco: 5e7, tipo: 'disco'}; ITENS.aoefrag = {nom
 const VIP = {xp: 1.5, pacotes: {30: 2e5, 60: 3.5e5, 90: 4.8e5}, teto: 3650}, DIA = 864e5;
 const areaDe = p => p.aoe ? 'aoe' : p.ini && p.ab >= AOE.abates ? 'aoe2' : '';
 /* Z-move (Wiki): golpe extra de poder 2.800 e recarga de 60 s, que acerta o alvo e quem estiver colado nele (3 x 3), também na Outland, mesmo em quem tem o AoE. No PvP são 1.800 e só no alvo (pvp/motor.js). Vem de um disco, é para sempre e de um dos tipos do pokémon na hora de aplicar.
-   O inicial ganha o dele de graça, do tipo principal da espécie, depois que ELE derruba ABATES selvagens: 80 mil (pedido do dono do projeto, 29/12/2026; na Wiki são 300 mil) e com o poder inteiro: na Wiki o do inicial tem metade, mas o pedido foi o mesmo Z-move para os dois.
+   O inicial ganha o dele de graça, do tipo principal da espécie, depois que ELE derruba ABATES selvagens: 80 mil (pedido do dono do projeto, 29/12/2026; na Wiki são 300 mil) e com metade do poder, como na Wiki (confirmado por ele). Com um disco por cima, fica inteiro.
    Quem tem o AoE guarda o Z-move quando um golpe comum já derruba o alvo: gastar o 3 x 3 no lugar do 11 x 11 renderia menos.
    p.z: tipo do disco. p.zf: bate como Físico (nasce Especial); trocar espera 5 minutos. */
-const ZMOVE = {poder: 2800, rec: 60000, abates: 8e4, espera: 300000};
+const ZMOVE = {poder: 2800, inicial: 1400, rec: 60000, abates: 8e4, espera: 300000};
 ITENS.zmove = {nome: 'Disco Z-move', preco: 2e7, tipo: 'disco'};
-const zDe = (p, e) => { const tipo = p.z || (p.ini && p.ab >= ZMOVE.abates ? e.tipos[0] : ''); return tipo ? {tipo, poder: ZMOVE.poder, fis: !!p.zf, guarda: !!p.aoe} : null; };
+const zDe = (p, e) => { const tipo = p.z || (p.ini && p.ab >= ZMOVE.abates ? e.tipos[0] : ''); return tipo ? {tipo, poder: p.z ? ZMOVE.poder : ZMOVE.inicial, fis: !!p.zf, guarda: !!p.aoe} : null; };
 const doTipo = t => Object.keys(ITENS).filter(k => ITENS[k].tipo === t);
 
 /* ---------- Níveis, XP e ouro ---------- */
@@ -142,6 +142,10 @@ class Jogo {
   get nivelT() { return nivel(this.S.xp); }
   /* bônus do servidor inteiro ('xp', 'captura' ou 'shiny'): por quanto multiplicar agora. A lista vem do servidor e o relógio anda na Partida, igual nos dois lados */
   mais(tipo) { const b = this.bonus.find(x => x.tipo === tipo && x.ini <= this.relogio && this.relogio < x.fim); return b ? 1 + b.pct / 100 : 1; }
+  /* TODOS os bônus de XP que valem agora, cada um com o seu fator (1.5 = +50%) e quando acaba. Eles se multiplicam, nunca somam, e valem igual para o treinador e para os pokémons (Wiki, "O que multiplica o seu XP").
+     Bônus de XP novo: uma linha aqui. A conta do abate, a janela dos bônus e o XP por hora do Mapa usam esta lista. O nome e o texto que o jogador lê ficam em BONUS_XP, em hunt.js */
+  bonusXp() { const l = [], s = this.mais('xp'); if (this.vip) l.push({id: 'vip', fator: VIP.xp, fim: this.S.vip}); if (s > 1) l.push({id: 'servidor', fator: s, fim: this.bonus.find(x => x.tipo === 'xp' && x.ini <= this.relogio && this.relogio < x.fim).fim}); return l; }
+  get vezesXp() { return this.bonusXp().reduce((v, b) => v * b.fator, 1); }
   /* a conta tem VIP agora? Quem precisar saber (casas, tela) pergunta aqui */
   get vip() { return this.S.vip > this.relogio; }
   comprarVip(dias) {
@@ -300,7 +304,7 @@ class Jogo {
     return null;
   }
   abater(w) {
-    const S = this.S, h = this.h, p = this.p, xp = arred(xpSelvagem(h.nv) * this.mais('xp') * (this.vip ? VIP.xp : 1)), o = ouroSelvagem(h.nv), r = this.rnd; this.w = this.w.filter(x => x !== w); this.alvo = null; this.quedasSeguidas = 0;
+    const S = this.S, h = this.h, p = this.p, xp = arred(xpSelvagem(h.nv) * this.vezesXp), o = ouroSelvagem(h.nv), r = this.rnd; this.w = this.w.filter(x => x !== w); this.alvo = null; this.quedasSeguidas = 0;
     this.corpos.push({id: w.id, x: w.x, y: w.y, n: h.n, t: CORPO}); if (!this.w.length) this.proxima = SUPOSTO.ONDA;
     (S.dex[h.n] ??= [0, 0])[0]++; if (++p.ab === AOE.abates && p.ini) this.emit({k: 'aoe2', p}); if (p.ab === ZMOVE.abates && p.ini && !p.z) this.emit({k: 'zinicial', p}); S.ouro += o.total; const s = S.sessao; s.abates++; s.ouro += o.total; s.xpT += xp; s.xpP += xp;
     this.emit({k: 'cai', em: w, xp, ouro: o});
@@ -365,7 +369,7 @@ class Jogo {
     if (p.col == null && this.guardados(true).length >= DEPOT) return 'A Coleção está cheia, e quem recebe o AoE vai para ela.'; if (--S.itens.aoe <= 0) delete S.itens.aoe; p.aoe = true; if (p.col == null) p.col = 0; this.emit({k: 'aoe', p}); return '';
   }
   aplicarZ(id, tipo) {                  // gasta 1 disco; também para sempre, e também leva para a Coleção
-    const S = this.S, p = this.achar(id); if (!p) return 'Pokémon não encontrado.'; if (p.z) return 'Ele já tem o Z-move.'; if (!this.cat.por[p.n].tipos.includes(tipo)) return 'O Z-move tem de ser de um dos tipos dele.'; if (!(S.itens.zmove > 0)) return 'Falta 1 Disco Z-move.';
+    const S = this.S, p = this.achar(id); if (!p) return 'Pokémon não encontrado.'; if (p.z) return 'Ele já tem o Z-move de um disco.'; if (!this.cat.por[p.n].tipos.includes(tipo)) return 'O Z-move tem de ser de um dos tipos dele.'; if (!(S.itens.zmove > 0)) return 'Falta 1 Disco Z-move.';
     if (p.col == null && this.guardados(true).length >= DEPOT) return 'A Coleção está cheia, e quem recebe o Z-move vai para ela.'; if (--S.itens.zmove <= 0) delete S.itens.zmove; p.z = tipo; if (p.col == null) p.col = 0; this.emit({k: 'zmove', p}); return '';
   }
   trocarZ(id) {                         // Físico usa ATK contra DEF; Especial, SP.ATK contra SP.DEF
