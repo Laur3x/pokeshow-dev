@@ -116,7 +116,21 @@ async function chamar(corpo, fim) {
 }
 const estado = () => !ligado ? 'Seu progresso fica guardado na conta.' : ligado.parou ? ligado.parou : sinc.m || (sinc.t ? `Progresso guardado às ${new Date(sinc.t).toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'})}.` : 'Seu progresso fica guardado na conta.');
 function mostra(m) { sinc.m = m || ''; const s = jan.querySelector('#ct-s'); if (s && tela === 'minha') s.textContent = estado(); alvo.firstChild?.classList.toggle('ct-ruim', !!m); }
+/* Ao recarregar, a página nova pode abrir a conta antes de o último envio da antiga chegar. Por isso a antiga deixa anotado, só nesta aba, o que faltava, e a nova manda primeiro. Se já tinha chegado, a versão não bate e o servidor ignora. */
+const FALTA = 'ps-conta-falta';
+function leva(pend, i) { let n = i, t = 0; while (n < pend.length && n - i < 60 && t + pend[n].ticks <= MAX) t += pend[n++].ticks; return pend.slice(i, n); }
+function anotar() {
+  const L = ligado; if (!L || !L.J || L.parou) return; const indo = L.ocupado ? L.indo : 0, levas = indo ? [L.pend.slice(0, indo)] : []; if (L.J.gravados || L.pend.length <= indo) L.pend.push(L.J.fechar());
+  for (let i = indo, l; (l = leva(L.pend, i)).length; i += l.length) levas.push(l);
+  try { sessionStorage.setItem(FALTA, JSON.stringify({conta: ses?.user?.id, aba: L.aba, versao: L.versao, levas})); } catch (e) { /* sem espaço: vale o envio de saída */ }
+}
+async function entregar() {
+  let g = null; try { g = JSON.parse(sessionStorage.getItem(FALTA)); } catch (e) { /* nada anotado */ }
+  if (g && g.conta === ses?.user?.id) for (const [i, trechos] of g.levas.entries()) try { if ((await chamar({op: 'jogar', versao: g.versao + i, aba: g.aba, trechos})).divergiu) break; } catch (e) { if (!(e instanceof Recusa)) throw e; if (e.cod !== 'desatualizado') break; }
+  try { sessionStorage.removeItem(FALTA); } catch (e) { /* sem armazenamento */ }
+}
 async function carregar() {
+  await entregar();
   const L = {versao: 0, aba: '', J: null, S: null, cena: null, pend: [], ocupado: null, ultimo: Date.now(), parou: ''}, poe = r => { L.S = r.S; L.cena = r.cena; L.recursos = r.recursos || null; L.versao = r.versao || 0; L.aba = r.aba || ''; L.J = null; L.pend = []; L.ultimo = Date.now(); };
   poe(await chamar({op: 'carregar'})); ligado = L; mostra('');
   window.Hunt.usar({
@@ -132,7 +146,7 @@ function parar(m) { if (!ligado) return; ligado.parou = m; if (ligado.J) ligado.
 function enviar(fim) {
   const L = ligado; if (!L || !L.J || L.parou) return Promise.resolve(); if (L.ocupado) return L.ocupado;
   L.ultimo = Date.now(); if (L.J.gravados || !L.pend.length) L.pend.push(L.J.fechar());
-  let n = 0, t = 0; while (n < L.pend.length && n < 60 && t + L.pend[n].ticks <= MAX) t += L.pend[n++].ticks; const vai = L.pend.slice(0, n);
+  const vai = leva(L.pend, 0), n = L.indo = vai.length;
   return L.ocupado = chamar({op: 'jogar', versao: L.versao, aba: L.aba, trechos: vai}, fim).then(async r => {
     L.versao = r.versao; L.pend.splice(0, n); sinc.t = Date.now(); mostra(''); if (r.divergiu && ligado === L) await carregar(); else if (L.pend.length) L.ultimo = 0;
   }).catch(async e => {
@@ -141,7 +155,7 @@ function enviar(fim) {
   }).finally(() => { L.ocupado = null; });
 }
 function desligar() { if (ligado) { ligado = null; window.Hunt?.usar?.(null); } nick = null; sinc = {t: 0, m: ''}; botao(); muda('fora'); }
-addEventListener('pagehide', () => enviar(true)); addEventListener('visibilitychange', () => { if (document.hidden) enviar(true); }); addEventListener('online', () => enviar());
+addEventListener('pagehide', () => { anotar(); enviar(true); }); addEventListener('visibilitychange', () => { if (document.hidden) enviar(true); }); addEventListener('online', () => enviar());
 
 /* ---------- Começo ---------- */
 function botao() { alvo.innerHTML = '<button class="b off ct-e"></button>'; const b = alvo.firstChild; b.textContent = nick || (ses ? aceite ? 'Aceitar os termos' : 'Terminar cadastro' : 'Entrar'); b.onclick = () => nick ? minha() : ses ? comConta() : entrar(); }
