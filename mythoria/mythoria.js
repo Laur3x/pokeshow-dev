@@ -16,7 +16,9 @@ const prontas = new Map();
 function carregar(k, my) { const u = my ? `mythoria/${k}.webp${V}` : `hd/${k}.webp`; if (!prontas.has(u)) { const i = new Image(); SRC.set.call(i, u); prontas.set(u, i.decode().catch(() => { prontas.delete(u); }).then(() => i)); } return prontas.get(u); }
 const emUso = () => { const s = new Set(folhas.values()); for (const e of document.querySelectorAll('.sp')) { const m = e.style.backgroundImage.match(PAD); if (m) s.add(m[1]); } return [...s]; };
 /* ---------- Nomes ---------- */
-const L = '[\\p{L}\\p{N}]', re = l => new RegExp(`(?<!${L})(?:${l.sort((a, b) => b.length - a.length).map(s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?!${L})`, 'gu');
+/* Nem toda palavra igual é pokémon: o verbo "Abra uma...", "Abra o link" e o golpe Gloom Pulse ficam como estão */
+const NAO = {Abra: '(?! (?:uma?|os?|as?|n?est[ea]|seus?|suas?|n[oa]s?)(?!\\p{L}))', Gloom: '(?! Pulse)'};
+const L = '[\\p{L}\\p{N}]', re = l => new RegExp(`(?<!${L})(?:${l.sort((a, b) => b.length - a.length).map(s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + (NAO[s] || '')).join('|')})(?!${L})`, 'gu');
 function ligar() {
   D = window.DEX?.dados; if (!D?.length) { D = null; return false; }
   const a = new Map(), b = new Map();
