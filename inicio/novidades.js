@@ -5,6 +5,10 @@
    raca: cenário do fundo (FIRE, WATER, GRASS, ELECTRIC...). pokemon: número na Pokedex.
    Só entra o que já funciona para os jogadores. Nada do site de teste nem de projetos futuros. */
 window.ATUALIZACOES = [
+  {id: '2026-12-29.24', data: '2026-12-29', itens: [
+    {icone: 'lupa', titulo: 'O mapa avisa quando a raça não combina', texto: 'Algumas raças não causam dano em outras, como Elétrico contra Terra. Agora, ao escolher uma hunt, um aviso mostra quando isso acontece com o seu pokémon e quais raças usar no lugar.', raca: 'GROUND', pokemon: 104},
+    {icone: 'nota', titulo: 'De quem são os valores por hora', texto: 'XP, ouro e derrotados por hora são uma estimativa para o seu pokémon principal, e agora isso está escrito ao lado deles. Trocou o principal? Os valores mudam junto.', raca: 'ELECTRIC', pokemon: 25}
+  ]},
   {id: '2026-12-29.23', data: '2026-12-29', itens: [
     {icone: 'alvo', titulo: 'AoE mais perto do seu pokémon', texto: 'O golpe do AoE ficou mais concentrado: agora pega até 4 casas em volta, e o desenho encolheu junto. Para compensar, os selvagens em volta vêm de um pouco mais longe e correm mais rápido até ele, então as derrotas por hora continuam altas.', raca: 'FIGHTING', pokemon: 67},
     {icone: 'raio', titulo: 'Chegou o Z-move', texto: 'Um golpe a mais, o mais forte de todos: sai mais ou menos uma vez por minuto, acerta o alvo e quem estiver colado nele, e cada raça tem a sua cena na hunt. Quem tem o AoE também pode ter o Z-move.', raca: 'ELECTRIC', pokemon: 25},
