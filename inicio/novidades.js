@@ -5,6 +5,9 @@
    raca: cenário do fundo (FIRE, WATER, GRASS, ELECTRIC...). pokemon: número na Pokedex.
    Só entra o que já funciona para os jogadores. Nada do site de teste nem de projetos futuros. */
 window.ATUALIZACOES = [
+  {id: '2026-12-29.9', data: '2026-12-29', itens: [
+    {icone: 'salvo', titulo: 'A hunt não para mais nas atualizações', texto: 'Quando sair uma versão nova, o aviso aparece e a sua caçada continua rodando atrás dele, guardada como sempre. Atualize quando quiser: a hunt segue de onde estava. Se você estiver longe, o jogo se atualiza sozinho mais tarde.', raca: 'WATER', pokemon: 143}
+  ]},
   {id: '2026-12-29.8', data: '2026-12-29', itens: [
     {icone: 'bicicleta', titulo: 'Bicicletas mais rápidas', texto: 'De bicicleta, o seu pokémon agora vai direto até o próximo selvagem, sem parar no caminho. Cada raridade anda mais rápido que a anterior: corrigimos as que estavam mais lentas do que deviam. Riscos de vento e um selo no mapa mostram a bicicleta em uso.', raca: 'FLYING', pokemon: 18}
   ]},
