@@ -18,7 +18,9 @@ function traduz(e) {
 
 /* ---------- Janela ---------- */
 const jan = document.createElement('dialog'); jan.className = 'ct-d win'; jan.setAttribute('aria-labelledby', 'ct-t'); document.body.append(jan);
-jan.addEventListener('click', e => { if (e.target === jan) jan.close(); });
+/* só fecha no ✕: selecionar um texto e soltar o mouse fora não pode apagar o que a pessoa digitou */
+const escrito = () => [...jan.querySelectorAll('input:not([type=checkbox])')].some(i => i.value);
+jan.addEventListener('cancel', e => { if (escrito()) e.preventDefault(); }); jan.addEventListener('keydown', e => { if (e.key === 'Escape' && escrito()) e.preventDefault(); });
 function pinta(t, titulo, html) { tela = t; jan.innerHTML = `<div class="ct-c"><header><h2 id="ct-t">${titulo}</h2><button class="b off sq" data-x aria-label="Fechar">✕</button></header><p class="ct-m" id="ct-m" role="status" hidden></p>${html}</div>`; jan.querySelector('[data-x]').onclick = () => jan.close(); if (!jan.open) jan.showModal(); }
 function diz(m, bom) { const p = jan.querySelector('#ct-m'); if (!p) return; p.hidden = !m; p.textContent = m || ''; p.classList.toggle('bom', !!bom); if (m) p.scrollIntoView({block: 'nearest'}); }
 /* liga um formulário: trava o botão enquanto espera e mostra o erro na janela */
@@ -48,8 +50,9 @@ function senhaNova() {
   pinta('senha', 'Escolha a senha nova', `<form id="ct-f">${campo('senha', 'Senha nova', 'password', 'autocomplete="new-password" minlength="10" maxlength="72"')}<small>Pelo menos 10 letras.</small><button class="b ouro" type="submit">Salvar senha</button></form>`);
   form('#ct-f', async d => { certo(await sb.auth.updateUser({password: d.get('senha')})); trocandoSenha = false; certo(await sb.auth.signOut({scope: 'others'})); diz('Senha trocada. Os outros aparelhos foram desconectados.', true); if (!nick) await comConta(); });
 }
+const convite = () => { try { return sessionStorage.getItem('ps-convite') || ''; } catch (e) { return ''; } };
 function criarPerfil() {
-  let c = ''; try { c = sessionStorage.getItem('ps-convite') || ''; } catch (e) { /* sem armazenamento */ }
+  const c = convite();
   pinta('perfil', 'Falta só o seu perfil', `<form id="ct-f">${campo('nick', 'Nick no jogo', 'text', 'pattern="[A-Za-z0-9_]{3,16}" maxlength="16" autocomplete="nickname" title="De 3 a 16 letras sem acento, números ou _"')}<small>De 3 a 16 letras sem acento, números ou _. Não use seu nome completo.</small>
     ${campo('convite', 'Código do convite', 'text', `maxlength="64" autocomplete="off" value="${esc(c)}"`)}
     <label class="ct-k"><input type="checkbox" name="idade" required><span>Tenho 18 anos ou mais</span></label><label class="ct-k"><input type="checkbox" name="priv" required><span>Li a <a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a></span></label><label class="ct-k"><input type="checkbox" name="termos" required><span>Aceito os <a href="termos.html" target="_blank" rel="noopener">Termos de uso</a></span></label>
@@ -104,7 +107,7 @@ function desligar() { if (ligado) { ligado = null; window.Hunt?.usar?.(null); } 
 addEventListener('pagehide', () => enviar(true)); addEventListener('visibilitychange', () => { if (document.hidden) enviar(true); }); addEventListener('online', () => enviar());
 
 /* ---------- Começo ---------- */
-function botao() { alvo.innerHTML = '<button class="b off ct-e"></button>'; const b = alvo.firstChild; b.textContent = nick || (ses ? 'Terminar cadastro' : 'Entrar'); b.onclick = () => nick ? minha() : ses ? comConta() : entrar(); }
+function botao() { alvo.innerHTML = '<button class="b off ct-e"></button>'; const b = alvo.firstChild; b.textContent = nick || (ses ? 'Terminar cadastro' : 'Entrar'); b.onclick = () => nick ? minha() : ses ? comConta() : entrar(convite() ? 'criar' : 'entrar'); }
 let andando = null;
 function comConta() { return andando ??= (async () => {
   const d = certo(await sb.from('perfis').select('nick').maybeSingle()); if (!d) { nick = null; botao(); return criarPerfil(); }

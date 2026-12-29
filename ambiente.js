@@ -1,5 +1,5 @@
 /* Configuração deste ambiente. Tudo aqui é público: nunca pôr chave secreta. */
-window.POKESHOW={"ambiente": "dev", "versao": "162a81b8", "supabaseUrl": "https://swhkemyofilqkqogexpl.supabase.co", "supabaseChavePublicavel": "sb_publishable_BrFMyJGq4rswHpmTjQJZ6Q_VUMZ97p6"};
+window.POKESHOW={"ambiente": "dev", "versao": "f4ef9da0", "supabaseUrl": "https://swhkemyofilqkqogexpl.supabase.co", "supabaseChavePublicavel": "sb_publishable_BrFMyJGq4rswHpmTjQJZ6Q_VUMZ97p6"};
 /* Só no site de teste: faixa de aviso. */
 addEventListener('DOMContentLoaded',()=>{const f=document.createElement('div');f.textContent='SITE DE TESTE, versão '+window.POKESHOW.versao;
 f.style.cssText='position:fixed;left:50%;top:0;transform:translateX(-50%);z-index:99999;background:#ffcf4a;color:#241018;font:700 12px sans-serif;padding:4px 10px;border-radius:0 0 8px 8px;pointer-events:none';document.body.append(f)});
