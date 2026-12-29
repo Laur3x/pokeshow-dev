@@ -22,9 +22,9 @@ const PASSO = 480, PASSO_TREINADOR = 520, CORRE = 300, PAUSA = {cada: [4, 8], du
 const BICICLETAS = {comum: {nome: 'Comum', ritmo: .5, vel: 100, preco: 3e5}, incomum: {nome: 'Incomum', ritmo: .45, vel: 120, preco: 1e6}, rara: {nome: 'Rara', ritmo: .38, vel: 160, preco: 5e6}, mitica: {nome: 'Mítica', ritmo: .33, vel: 200, preco: 25e6}, lendaria: {nome: 'Lendária', ritmo: .29, vel: 250, chance: .00005, acima: 100}};
 const ESPERA_BICI = 20000, kb = r => 'bici:' + r, ehBici = r => typeof r === 'string' && Object.hasOwn(BICICLETAS, r);
 /* Casas (Wiki, "Casa e XP Share"): quem mora numa casa EM USO recebe, a cada derrota, a fatia dela (xp) do XP do pokémon em campo. É XP a mais: ninguém perde. A fatia não soma com os 5% da equipe.
-   xp, postos e juntar 5 são da Wiki. Decisão do dono do projeto (29/12/2026): no lugar dos fragmentos, venda por ouro; 4 em uso ao mesmo tempo, 5 com VIP; a Mítica só cai de boss, com 0,005% (a chance da Bicicleta Lendária). Ainda não há boss: quando houver, ele chama ganharCasa('mitica'). A Lendária segue a Bicicleta Lendária: não se vende, cai em 0,005% das derrotas nas hunts acima do nível 100, uma por conta.
+   xp, postos e juntar 5 são da Wiki. Decisão do dono do projeto (29/12/2026): no lugar dos fragmentos, venda por ouro; 4 em uso ao mesmo tempo, 5 com VIP; a Mítica segue a Bicicleta Lendária: não se vende, cai em 0,005% das derrotas nas hunts acima do nível 100, uma por conta. A Lendária só cai de boss, com a mesma chance. Ainda não há boss: quando houver, ele chama ganharCasa('lendaria').
    Quantas a pessoa tem fica em S.itens['casa:<id>']. As em uso, com os moradores, ficam em Jogo.casas = [{r, pk: [pokémon ou null, um por posto]}], na cena, como a bicicleta em uso. */
-const CASAS = {comum: {nome: 'Comum', xp: .25, postos: 1, preco: 3e6, vira: 'incomum'}, incomum: {nome: 'Incomum', xp: .4, postos: 1, preco: 1e7, vira: 'rara'}, rara: {nome: 'Rara', xp: .75, postos: 1, preco: 5e7}, mitica: {nome: 'Mítica', xp: 1, postos: 1, boss: .00005}, lendaria: {nome: 'Lendária', xp: 1, postos: 2, chance: .00005, acima: 100}};
+const CASAS = {comum: {nome: 'Comum', xp: .25, postos: 1, preco: 3e6, vira: 'incomum'}, incomum: {nome: 'Incomum', xp: .4, postos: 1, preco: 1e7, vira: 'rara'}, rara: {nome: 'Rara', xp: .75, postos: 1, preco: 5e7}, mitica: {nome: 'Mítica', xp: 1, postos: 1, chance: .00005, acima: 100}, lendaria: {nome: 'Lendária', xp: 1, postos: 2, boss: .00005}};
 const JUNTA = 5, kc = r => 'casa:' + r, ehCasa = r => typeof r === 'string' && Object.hasOwn(CASAS, r);
 const BANDOS_AQUI = Math.round(SUPOSTO.BANDOS * VEZES ** 1.45);   // mais espaço, mais bandos. O 1,45 foi medido: com ele, as derrotas por hora de 66 x 42 (13 bandos) empatam com as de 44 x 28; com bandos só na proporção da área, cairiam uns 8% a pé
 const VANT = {0: 0, .25: .167, .5: .333, 1: 1, 2: 2.5, 4: 5.5};
@@ -44,15 +44,17 @@ const AOE = {raio: 4, atrai: 13, atrai2: 8, abates: 1e5, chance: .000012, pecas:
 ITENS.aoe = {nome: 'Disco AoE', preco: 5e7, tipo: 'disco'}; ITENS.aoefrag = {nome: 'Fragmento de Disco AoE', tipo: 'peca'};   // sem preço: não se compra
 /* VIP: comprado com ouro do jogo (pedido do dono do projeto, 29/12/2026). dias: preço. XP do treinador e dos pokémons x1,5, multiplicando com o bônus do servidor, como na Wiki.
    S.vip é o instante, em ms, em que ele acaba, no relógio da Partida (Jogo.relogio), que vem do servidor: página e servidor chegam ao mesmo resultado. Comprar com o VIP valendo soma os dias. */
-const VIP = {xp: 1.5, pacotes: {30: 2e5, 60: 3.5e5, 90: 4.8e5}, teto: 3650}, DIA = 864e5;
+const VIP = {xp: 1.5, pacotes: {30: 1e6, 60: 1.8e6, 90: 2.5e6}, teto: 3650}, DIA = 864e5;
 const areaDe = p => p.aoe ? 'aoe' : p.ini && p.ab >= AOE.abates ? 'aoe2' : '';
 /* Z-move (Wiki): golpe extra de poder 2.800 e recarga de 60 s, que acerta o alvo e quem estiver colado nele (3 x 3), também na Outland, mesmo em quem tem o AoE. No PvP são 1.800 e só no alvo (pvp/motor.js). Vem de um disco, é para sempre e de um dos tipos do pokémon na hora de aplicar.
    O inicial ganha o dele de graça, do tipo principal da espécie, depois que ELE derruba ABATES selvagens: 80 mil (pedido do dono do projeto, 29/12/2026; na Wiki são 300 mil) e com metade do poder, como na Wiki (confirmado por ele). Com um disco por cima, fica inteiro.
    Quem tem o AoE guarda o Z-move quando um golpe comum já derruba o alvo: gastar o 3 x 3 no lugar do 11 x 11 renderia menos.
-   p.z: tipo do disco. p.zf: bate como Físico (nasce Especial); trocar espera 5 minutos. */
+   p.z: tipo do disco, o que diz que ele tem a força inteira. p.zt: raça escolhida depois, na ficha (vazio: a do disco ou, no inicial, a principal).
+   p.zf: bate como Físico (nasce Especial). Trocar a raça, o Físico/Especial ou os dois de uma vez espera 5 minutos. */
 const ZMOVE = {poder: 2800, inicial: 1400, rec: 60000, abates: 8e4, espera: 300000};
 ITENS.zmove = {nome: 'Disco Z-move', preco: 2e7, tipo: 'disco'};
-const zDe = (p, e) => { const tipo = p.z || (p.ini && p.ab >= ZMOVE.abates ? e.tipos[0] : ''); return tipo ? {tipo, poder: p.z ? ZMOVE.poder : ZMOVE.inicial, fis: !!p.zf, guarda: !!p.aoe} : null; };
+const racasZ = (p, e) => p.z && !e.tipos.includes(p.z) ? [p.z, ...e.tipos] : e.tipos;   // a do disco continua valendo se ele evoluir e mudar de raça
+const zDe = (p, e) => { const tem = p.z || (p.ini && p.ab >= ZMOVE.abates ? e.tipos[0] : ''), tipo = tem && racasZ(p, e).includes(p.zt) ? p.zt : tem; return tipo ? {tipo, poder: p.z ? ZMOVE.poder : ZMOVE.inicial, fis: !!p.zf, guarda: !!p.aoe} : null; };
 const doTipo = t => Object.keys(ITENS).filter(k => ITENS[k].tipo === t);
 
 /* ---------- Níveis, XP e ouro ---------- */
@@ -104,7 +106,7 @@ function novo(cat, n) {
 const num = (v, a, b, d) => { v = Number(v); return Number.isFinite(v) ? lim(v, a, b) : d; }, int = (v, a, b, d) => Math.round(num(v, a, b, d));
 function limpar(cat, s) {               // nada guardado no navegador entra no jogo sem passar por aqui
   if (!s || s.v !== 1 || !Array.isArray(s.time)) return null;
-  const pk = p => p && cat.por[p.n] ? {id: uid(), n: cat.por[p.n].n, xp: num(p.xp, 0, 1e18, 0), iv: Array.from({length: 6}, (_, i) => int(p.iv?.[i], 1, 32, 16)), ref: Array.from({length: 6}, (_, i) => i < 5 ? int(p.ref?.[i], 0, 100, 0) : 0), col: p.col == null ? null : int(p.col, 0, PASTAS, 0), q: num(p.q, .8, 1.8, 1), pot: int(p.pot, 1, 5, 1), shiny: !!p.shiny, ini: !!p.ini, ...(p.aoe && {aoe: true}), ...(typeof p.z === 'string' && Object.hasOwn(PEDRA, p.z) && {z: p.z}), ...(p.zf && {zf: true}), vb: num(p.vb, 0, 1e6, 0), hp: num(p.hp, 0, 1e15, 1e15), ab: int(p.ab, 0, 1e12, 0),
+  const pk = p => p && cat.por[p.n] ? {id: uid(), n: cat.por[p.n].n, xp: num(p.xp, 0, 1e18, 0), iv: Array.from({length: 6}, (_, i) => int(p.iv?.[i], 1, 32, 16)), ref: Array.from({length: 6}, (_, i) => i < 5 ? int(p.ref?.[i], 0, 100, 0) : 0), col: p.col == null ? null : int(p.col, 0, PASTAS, 0), q: num(p.q, .8, 1.8, 1), pot: int(p.pot, 1, 5, 1), shiny: !!p.shiny, ini: !!p.ini, ...(p.aoe && {aoe: true}), ...(typeof p.z === 'string' && Object.hasOwn(PEDRA, p.z) && {z: p.z}), ...(typeof p.zt === 'string' && Object.hasOwn(PEDRA, p.zt) && {zt: p.zt}), ...(p.zf && {zf: true}), vb: num(p.vb, 0, 1e6, 0), hp: num(p.hp, 0, 1e15, 1e15), ab: int(p.ab, 0, 1e12, 0),
     cd: Object.fromEntries(cat.por[p.n].golpes.filter(g => num(p.cd?.[g[0]], 0, 6e4, 0) > 0).map(g => [g[0], num(p.cd[g[0]], 0, 6e4, 0)]))} : null;
   const pastas = (Array.isArray(s.pastas) ? s.pastas : []).slice(0, PASTAS).map(x => String(x).trim().slice(0, 14) || 'Pasta');
   const time = s.time.map(pk).filter(Boolean).slice(0, TIME); if (!time.length) return null;
@@ -310,7 +312,7 @@ class Jogo {
     this.emit({k: 'cai', em: w, xp, ouro: o});
     for (const d of this.cat.pedras(h.e)) if (r() < this.cat.chancePedra(h.e)) { S.pedras[d] = (S.pedras[d] || 0) + 1; s.pedras++; this.emit({k: 'pedra', d, em: w}); }
     const bl = BICICLETAS.lendaria; if (h.nv > bl.acima && !(S.itens[kb('lendaria')] > 0) && r() < bl.chance) { this.emit({k: 'biciCaiu', r: 'lendaria', em: w}); this.ganharBici('lendaria'); }
-    const cl = CASAS.lendaria; if (h.nv > cl.acima && !(S.itens[kc('lendaria')] > 0) && r() < cl.chance) { this.emit({k: 'casaCaiu', r: 'lendaria', em: w}); this.ganharCasa('lendaria'); }
+    const cm = CASAS.mitica; if (h.nv > cm.acima && !(S.itens[kc('mitica')] > 0) && r() < cm.chance) { this.emit({k: 'casaCaiu', r: 'mitica', em: w}); this.ganharCasa('mitica'); }
     if (h.regiao === 'Outland' && r() < AOE.chance) { S.itens.aoefrag = (S.itens.aoefrag || 0) + 1; this.emit({k: 'fragCaiu', em: w, q: S.itens.aoefrag}); }
     const a = this.nivelT; S.xp += xp; if (this.nivelT > a) this.emit({k: 'nivelT', nv: this.nivelT});
     const casa = this.fatias; for (const q of S.time) if (q === p || casa.has(q) || q.hp > 0) this.dar(q, q === p ? xp : xp * (casa.get(q) || .05));
@@ -370,11 +372,11 @@ class Jogo {
   }
   aplicarZ(id, tipo) {                  // gasta 1 disco; também para sempre, e também leva para a Coleção
     const S = this.S, p = this.achar(id); if (!p) return 'Pokémon não encontrado.'; if (p.z) return 'Ele já tem o Z-move de um disco.'; if (!this.cat.por[p.n].tipos.includes(tipo)) return 'O Z-move tem de ser de um dos tipos dele.'; if (!(S.itens.zmove > 0)) return 'Falta 1 Disco Z-move.';
-    if (p.col == null && this.guardados(true).length >= DEPOT) return 'A Coleção está cheia, e quem recebe o Z-move vai para ela.'; if (--S.itens.zmove <= 0) delete S.itens.zmove; p.z = tipo; if (p.col == null) p.col = 0; this.emit({k: 'zmove', p}); return '';
+    if (p.col == null && this.guardados(true).length >= DEPOT) return 'A Coleção está cheia, e quem recebe o Z-move vai para ela.'; if (--S.itens.zmove <= 0) delete S.itens.zmove; p.z = tipo; if (p.zt) p.zt = tipo; if (p.col == null) p.col = 0; this.emit({k: 'zmove', p}); return '';
   }
-  trocarZ(id) {                         // Físico usa ATK contra DEF; Especial, SP.ATK contra SP.DEF
-    const p = this.S.time.find(p => p.id === id); if (!p) return 'Leve o pokémon para a equipe para trocar.'; if (!zDe(p, this.cat.por[p.n])) return 'Ele não tem o Z-move.'; if (p.cd.zf > 0) return `Espere ${Math.ceil(p.cd.zf / 1000)} s para trocar de novo.`;
-    if (p.zf) delete p.zf; else p.zf = true; p.cd.zf = ZMOVE.espera; return '';
+  trocarZ(id, tipo, fis) {              // a raça do golpe e se ele é Físico (ATK contra DEF) ou Especial (SP.ATK contra SP.DEF), numa troca só
+    const p = this.S.time.find(p => p.id === id); if (!p) return 'Leve o pokémon para a equipe para trocar.'; const e = this.cat.por[p.n], z = zDe(p, e); if (!z) return 'Ele não tem o Z-move.'; if (!racasZ(p, e).includes(tipo)) return 'O Z-move tem de ser de uma das raças dele.'; if (z.tipo === tipo && z.fis === !!fis) return 'O Z-move dele já está assim.'; if (p.cd.zf > 0) return `Espere ${Math.ceil(p.cd.zf / 1000)} s para trocar de novo.`;
+    if (fis) p.zf = true; else delete p.zf; if (z.tipo !== tipo) p.zt = tipo; p.cd.zf = ZMOVE.espera; return '';
   }
   venderTudo() { const S = this.S, l = S.depot.filter(p => p.col == null && !p.ini); let t = 0; for (const p of l) t += preco(p); S.ouro += t; S.depot = S.depot.filter(p => !l.includes(p)); return {q: l.length, t}; }
   vender(id) { const S = this.S, j = S.depot.findIndex(p => p.id === id); if (j < 0) return 'Só se vende quem está no Depot.'; if (S.depot[j].col != null) return 'Está na Coleção. Devolva ao Depot para vender.'; if (S.depot[j].ini) return 'O pokémon inicial não pode ser vendido.'; S.ouro += preco(S.depot[j]); S.depot.splice(j, 1); return ''; }
@@ -392,5 +394,5 @@ function estimar(cat, S, n, min, comItens, bici) {   // comItens: gasta as poç�
   const j = new Jogo(cat, c, null, M.semente(n)); j.bici = bici || ''; if (j.entrar(n, true)) return null; let t = 0; const fim = (min || 6) * 60000; while (t < fim && c.hunt) { j.tick(); t += DT; }
   const s = c.sessao, k = 3600000 / t; return {xp: s.xpT * k, ouro: s.ouro * k, abates: s.abates * k, caiu: !c.hunt, dura: t};
 }
-raiz.HuntMotor = {SUPOSTO, BICICLETAS, kb, CASAS, JUNTA, kc, LARG, ALT, VEZES, MAPA, DT, CORPO, INICIAIS, INICIAL, REGIOES, ITENS, PEDRA, TIME, xpTotal, nivel, xpSelvagem, ouroSelvagem, catalogo, novo, limpar, sessao, terreno, Jogo, estimar, efic, preco, doTipo, nota, custoRefino, PASTAS, AOE, areaDe, ZMOVE, zDe, VIP};
+raiz.HuntMotor = {SUPOSTO, BICICLETAS, kb, CASAS, JUNTA, kc, LARG, ALT, VEZES, MAPA, DT, CORPO, INICIAIS, INICIAL, REGIOES, ITENS, PEDRA, TIME, xpTotal, nivel, xpSelvagem, ouroSelvagem, catalogo, novo, limpar, sessao, terreno, Jogo, estimar, efic, preco, doTipo, nota, custoRefino, PASTAS, AOE, areaDe, ZMOVE, zDe, racasZ, VIP};
 })(typeof window === 'undefined' ? globalThis : window);
