@@ -1,11 +1,12 @@
 /* Tour guiado. As paradas ficam em etapas.js: para acrescentar uma, mexa só lá.
-   Conta nova: começa sozinho, depois que a caixa de novidades fecha. Conta antiga: um convite pequeno, uma vez, e de novo só quando houver parada nova.
+   Abre sozinho uma vez por conta, nova ou antiga, e é a primeira coisa que aparece: a caixa de novidades espera (Tour.vez()).
+   Quem já viu só recebe um convite pequeno quando houver parada nova.
    Qualquer elemento com data-tour-abrir abre o tour do começo.
    O que a pessoa já viu fica em ps-tour:<nick>, neste navegador. Nada aqui mexe no jogo: o tour só aponta e espera. */
 (function () {
 'use strict';
 const TODAS = window.ETAPAS_TOUR || [], $ = s => document.querySelector(s), agora = () => performance.now();
-let raiz, anel, cartao, lista = null, n = 0, desde = 0, mostrado = '', convite = null, novata = false, relogio = 0, avisou = null;
+let raiz, anel, cartao, lista = null, n = 0, desde = 0, mostrado = '', convite = null, relogio = 0, avisou = null;
 
 /* ---------- O que já foi visto ---------- */
 const chave = () => 'ps-tour:' + (window.Conta?.nick || '').toLowerCase();
@@ -80,14 +81,14 @@ function passo() {
   }
 }
 
-/* ---------- Convite pequeno, para quem já joga ---------- */
+/* ---------- Convite pequeno, para quem já fez o tour ---------- */
 function tirarConvite() { convite?.remove(); convite = null; }
-function convidar(l, primeira) {
+function convidar(l) {
   convite = document.createElement('aside'); convite.className = 'to-v win'; convite.setAttribute('aria-label', 'Tour guiado');
   convite.innerHTML = '<strong></strong><p></p><div><button class="b off">Agora não</button><button class="b ouro">Ver o tour</button></div>';
-  convite.querySelector('strong').textContent = primeira ? 'O PokeShow agora tem um tour guiado' : 'Tem novidade no tour';
-  convite.querySelector('p').textContent = primeira ? 'Em poucos minutos ele mostra para que serve cada parte do jogo.' : l.length > 1 ? `São ${l.length} paradas que você ainda não viu.` : `Uma parada nova: ${l[0].titulo.toLowerCase()}.`;
-  const [nao, sim] = convite.querySelectorAll('button'); nao.onclick = () => { gravar({v: TODAS.map(e => e.id), a: 0}); tirarConvite(); }; sim.onclick = () => comecar(primeira ? TODAS : l); document.body.append(convite);
+  convite.querySelector('strong').textContent = 'Tem novidade no tour';
+  convite.querySelector('p').textContent = l.length > 1 ? `São ${l.length} paradas que você ainda não viu.` : `Uma parada nova: ${l[0].titulo.toLowerCase()}.`;
+  const [nao, sim] = convite.querySelectorAll('button'); nao.onclick = () => { gravar({v: TODAS.map(e => e.id), a: 0}); tirarConvite(); }; sim.onclick = () => comecar(l); document.body.append(convite);
 }
 
 /* ---------- Quando começar ---------- */
@@ -95,17 +96,18 @@ const fora = () => window.Conta && window.Conta.estado !== 'dentro';
 function olhar() {
   if (!window.Conta || fora()) { if (lista) passo(); tirarConvite(); if (!lista) desligar(); return; }
   if (lista) return passo();
-  if (convite && !novata && !visivel('.hu-ini') || !window.DEX?.dados.length || janelas().length || window.Inicio?.pendente?.()) return;
+  if (convite || !window.DEX?.dados.length || janelas().length) return;
   const g = ler();
-  if (g?.a) return comecar(TODAS.filter(e => !g.v.includes(e.id)));                    // parou no meio, por exemplo ao recarregar
-  if (!g && (novata || visivel('.hu-ini'))) { novata = false; gravar({v: [], a: 1}); return comecar(TODAS); }
-  if (convite) return; const l = faltam(g); if (l.length) convidar(l, !g); else desligar();
+  if (!g) { gravar({v: [], a: 1}); return comecar(TODAS); }                           // primeiro acesso, de conta nova ou antiga
+  if (g.a) return comecar(TODAS.filter(e => !g.v.includes(e.id)));                     // parou no meio, por exemplo ao recarregar
+  if (window.Inicio?.pendente?.()) return;                                             // o convite espera a caixa de novidades
+  const l = faltam(g); if (l.length) convidar(l); else desligar();
 }
 function ligar() { relogio ||= setInterval(olhar, 200); }
 function desligar() { clearInterval(relogio); relogio = 0; }
-addEventListener('conta', () => { const e = window.Conta?.estado; if (e === 'perfil') novata = /cadastro/i.test($('#conta-botao')?.textContent); else if (e === 'fora') novata = false; ligar(); });
+addEventListener('conta', () => { ligar(); });
 addEventListener('resize', () => lista && passo());
 document.addEventListener('click', e => { if (!e.target.closest?.('[data-tour-abrir]')) return; const j = e.target.closest('dialog'); if (j?.open) j.close(); comecar(TODAS); });
 if (window.Conta) ligar();
-window.Tour = {abrir: () => comecar(TODAS), get aberto() { return !!lista; }};
+window.Tour = {abrir: () => comecar(TODAS), get aberto() { return !!lista; }, vez: () => !!lista || !!window.Conta && !fora() && ler()?.a !== 0};
 })();

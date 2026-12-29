@@ -91,12 +91,12 @@ function mostrar(l) {
     <footer><button class="b ouro" data-x autofocus>Entendi, vamos jogar</button></footer>`;
   dono = chave(); caixa.showModal(); caixa.querySelector('.in-cr').scrollTop = 0;
 }
-/* espera a pessoa entrar, a Pokedex carregar e qualquer outra janela fechar */
+/* espera a pessoa entrar, a Pokedex carregar, o tour do primeiro acesso terminar e qualquer outra janela fechar */
 let espera = 0;
 function vigiar() {
   clearInterval(espera); espera = setInterval(() => {
     if (window.Conta?.estado !== 'dentro' || !naoVistas().length) return clearInterval(espera);
-    if (window.DEX?.dados.length && !document.querySelector('dialog[open]')) { clearInterval(espera); mostrar(naoVistas()); }
+    if (window.DEX?.dados.length && !window.Tour?.vez() && !document.querySelector('dialog[open]')) { clearInterval(espera); mostrar(naoVistas()); }
   }, 400);
 }
 addEventListener('conta', () => {
