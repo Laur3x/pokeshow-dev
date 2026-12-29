@@ -96,7 +96,7 @@ function direitos() {
   form('#ct-e', async () => { certo(await sb.rpc('excluir_minha_conta')); desligar(); pinta('fim', 'Conta excluída', '<p>Seu login e todo o progresso foram apagados.</p>'); await sb.auth.signOut({scope: 'local'}); });
 }
 function minha() {
-  pinta('minha', esc(nick), `<p id="ct-s">${esc(estado())}</p><p class="ct-n">${esc(ses?.user?.email || '')}</p>
+  pinta('minha', esc(nick) + (ligado?.J?.vip ? ' <i class="vip-selo g">VIP</i>' : ''), `<p id="ct-s">${esc(estado())}</p><p class="ct-n">${esc(ses?.user?.email || '')}</p>
     <div class="ct-b"><button class="b" data-baixa>Baixar meus dados</button><button class="b" data-rk hidden>Sair do ranking</button><button class="b off" data-sair>Sair</button></div>
     ${EXCLUI}<p class="ct-n">${docs}</p>`);
   direitos();

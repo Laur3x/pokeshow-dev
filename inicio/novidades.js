@@ -5,9 +5,27 @@
    raca: cenário do fundo (FIRE, WATER, GRASS, ELECTRIC...). pokemon: número na Pokedex.
    Só entra o que já funciona para os jogadores. Nada do site de teste nem de projetos futuros. */
 window.ATUALIZACOES = [
+  {id: '2026-12-29.23', data: '2026-12-29', itens: [
+    {icone: 'alvo', titulo: 'AoE mais perto do seu pokémon', texto: 'O golpe do AoE ficou mais concentrado: agora pega até 4 casas em volta, e o desenho encolheu junto. Para compensar, os selvagens em volta vêm de um pouco mais longe e correm mais rápido até ele, então as derrotas por hora continuam altas.', raca: 'FIGHTING', pokemon: 67},
+    {icone: 'raio', titulo: 'Chegou o Z-move', texto: 'Um golpe a mais, o mais forte de todos: sai mais ou menos uma vez por minuto, acerta o alvo e quem estiver colado nele, e cada raça tem a sua cena na hunt. Quem tem o AoE também pode ter o Z-move.', raca: 'ELECTRIC', pokemon: 25},
+    {icone: 'trofeu', titulo: 'De graça para o seu inicial', texto: 'Quando o seu primeiro pokémon derrotar 80 mil selvagens, ele libera o Z-move da raça dele, sem gastar nada. O que ele já derrotou está contado, e a Jornada do inicial, na ficha dele, mostra quanto falta.', raca: 'FIRE', pokemon: 6},
+    {icone: 'carrinho', titulo: 'Disco Z-move no Market', texto: 'Para os outros pokémons, o disco custa 20 milhões de ouro na aba AoE/Z-move. Você escolhe quem aprende e, se ele tiver duas raças, qual será a do golpe. É para sempre.', raca: 'PSYCHIC', pokemon: 65},
+    {icone: 'passo', titulo: 'Físico ou Especial, você decide', texto: 'Na ficha de quem está na equipe, escolha se o Z-move usa o ATK ou o SP.ATK. A ficha mostra qual dos dois é maior. Depois de trocar, espere 5 minutos para mudar de novo.', raca: 'FIGHTING', pokemon: 68}
+  ]},
+  {id: '2026-12-29.22', data: '2026-12-29', itens: [
+    {icone: 'trofeu', titulo: 'Chegou o VIP, comprado com ouro do jogo', texto: 'Com o VIP, o seu treinador e os seus pokémons ganham 50% a mais de XP em cada derrota, e você usa 5 casas ao mesmo tempo, no lugar de 4. Escolha no Market, na aba VIP: 30 dias por 200 mil de ouro, 60 dias por 350 mil ou 90 dias por 480 mil.', raca: 'ELECTRIC', pokemon: 26},
+    {icone: 'nota', titulo: 'Renovou antes de acabar? Os dias somam', texto: 'Se você comprar outro pacote com o VIP valendo, os dias novos entram depois dos que faltam.', raca: 'PSYCHIC', pokemon: 65},
+    {icone: 'trofeu', titulo: 'Um selo de metal para quem é VIP', texto: 'O selo VIP aparece ao lado do seu nível, junto dos bônus da hunt, com o tempo que falta, e ao lado do seu nick no ranking. Os outros jogadores veem só o selo, nunca até quando ele vale.', raca: 'STEEL', pokemon: 81}
+  ]},
+  {id: '2026-12-29.21', data: '2026-12-29', itens: [
+    {icone: 'casa', titulo: 'Casas: seus pokémons sobem de nível sem lutar', texto: 'O pokémon que mora em uma casa ganha parte do XP de cada selvagem que você derrota: 25% na Comum, 40% na Incomum e 75% na Rara. É XP a mais, e quem está lutando continua com 100% do dele. Compre no Market, na aba Casas, por 3, 10 ou 50 milhões de ouro.', raca: 'NORMAL', pokemon: 133},
+    {icone: 'janela', titulo: 'Quatro casas ao mesmo tempo', texto: 'O botão Casas, no topo da hunt, mostra as suas casas e quem mora em cada uma. Pode ser alguém da equipe ou da Coleção, e dá para trocar quando quiser. Cinco casas iguais podem ser juntadas em uma melhor. A Casa Mítica vai cair só de boss, e os bosses ainda não chegaram.', raca: 'GRASS', pokemon: 1},
+    {icone: 'trofeu', titulo: 'Casa Lendária: a mais rara', texto: 'Nela moram 2 pokémons, e cada um ganha 100% do XP. Não está à venda: cada derrota nas hunts acima do nível 100 tem 0,005% de chance de soltar uma, a mesma da Bicicleta Lendária. É uma por conta.', raca: 'ELECTRIC', pokemon: 145}
+  ]},
   {id: '2026-12-29.18', data: '2026-12-29', itens: [
-    {icone: 'carrinho', titulo: 'Seus itens sempre à vista', texto: 'As suas pokébolas, poções e revives agora aparecem no topo da hunt, ao lado do ouro, e o número muda na hora. Clique em uma pokébola para escolher qual jogar. Clique em poções ou revives para abrir o Market.', raca: 'WATER', pokemon: 7},
-    {icone: 'alvo', titulo: 'Capturar é direto no mapa', texto: 'O quadro Caídos saiu, para a tela ficar mais limpa. A captura continua igual: clique no pokémon derrotado, no próprio mapa, para jogar a pokébola escolhida. Passe o mouse sobre ele para ver a chance. A captura automática não mudou.', raca: 'GRASS', pokemon: 2}
+    {icone: 'carrinho', titulo: 'Seus itens sempre à vista', texto: 'As suas pokébolas, poções e revives agora aparecem no topo da hunt, ao lado do ouro, e o número muda na hora. A pokébola em uso tem borda dourada. Clique em qualquer um deles para comprar mais no Market.', raca: 'WATER', pokemon: 7},
+    {icone: 'alvo', titulo: 'Capturar agora é tudo automático', texto: 'Não é mais preciso clicar em cada pokémon derrotado, e o quadro Caídos saiu da tela. Ligue a Pokébola em Automações e o jogo captura por você. Quer parar no primeiro? Ligue também Parar ao capturar.', raca: 'GRASS', pokemon: 2},
+    {icone: 'sol', titulo: 'Indicadores menores e mais coloridos', texto: 'No canto do mapa, a hora, a bicicleta, o VIP e os bônus do servidor ficaram pequenos e brilhantes, cada um com a sua cor. Agora nenhum cobre o outro, e sobra mais mapa para ver a luta.', raca: 'ELECTRIC', pokemon: 25}
   ]},
   {id: '2026-12-29.17', data: '2026-12-29', itens: [
     {icone: 'alvo', titulo: 'Golpes em área derrotam ainda mais', texto: 'O AoE e o AoE2 agora atraem os selvagens em volta: eles correm até o seu pokémon, e cada golpe pega mais deles de uma vez. O resultado são mais derrotas por hora. E ele só recebe dano de um por vez: aquele com quem está lutando.', raca: 'FIGHTING', pokemon: 66}
