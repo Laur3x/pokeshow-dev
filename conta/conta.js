@@ -50,7 +50,7 @@ function senhaNova() {
   pinta('senha', 'Escolha a senha nova', `<form id="ct-f">${campo('senha', 'Senha nova', 'password', 'autocomplete="new-password" minlength="10" maxlength="72"')}<small>Pelo menos 10 letras.</small><button class="b ouro" type="submit">Salvar senha</button></form>`);
   form('#ct-f', async d => { certo(await sb.auth.updateUser({password: d.get('senha')})); trocandoSenha = false; certo(await sb.auth.signOut({scope: 'others'})); diz('Senha trocada. Os outros aparelhos foram desconectados.', true); if (!nick) await comConta(); });
 }
-const convite = () => { try { return sessionStorage.getItem('ps-convite') || ''; } catch (e) { return ''; } };
+const convite = () => { try { return localStorage.getItem('ps-convite') || ''; } catch (e) { return ''; } };
 function criarPerfil() {
   const c = convite();
   pinta('perfil', 'Falta só o seu perfil', `<form id="ct-f">${campo('nick', 'Nick no jogo', 'text', 'pattern="[A-Za-z0-9_]{3,16}" maxlength="16" autocomplete="nickname" title="De 3 a 16 letras sem acento, números ou _"')}<small>De 3 a 16 letras sem acento, números ou _. Não use seu nome completo.</small>
@@ -58,7 +58,7 @@ function criarPerfil() {
     <label class="ct-k"><input type="checkbox" name="idade" required><span>Tenho 18 anos ou mais</span></label><label class="ct-k"><input type="checkbox" name="priv" required><span>Li a <a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a></span></label><label class="ct-k"><input type="checkbox" name="termos" required><span>Aceito os <a href="termos.html" target="_blank" rel="noopener">Termos de uso</a></span></label>
     <button class="b ouro" type="submit">Criar perfil e jogar</button></form><div class="ct-l"><button data-sair>Sair desta conta</button></div><p class="ct-n">Sem perfil, este login é apagado em cerca de um dia.</p>`);
   jan.querySelector('[data-sair]').onclick = sair;
-  form('#ct-f', async d => { certo(await sb.rpc('criar_perfil', {p_nick: d.get('nick').trim(), p_convite: d.get('convite').trim(), p_privacidade: DOC, p_termos: DOC, p_maior_de_18: d.get('idade') === 'on'})); try { sessionStorage.removeItem('ps-convite'); } catch (e) { /* idem */ } jan.close(); await comConta(); location.hash = '#hunt'; });
+  form('#ct-f', async d => { certo(await sb.rpc('criar_perfil', {p_nick: d.get('nick').trim(), p_convite: d.get('convite').trim(), p_privacidade: DOC, p_termos: DOC, p_maior_de_18: d.get('idade') === 'on'})); try { localStorage.removeItem('ps-convite'); } catch (e) { /* idem */ } jan.close(); await comConta(); location.hash = '#hunt'; });
 }
 function minha() {
   pinta('minha', esc(nick), `<p id="ct-s">${esc(estado())}</p><p class="ct-n">${esc(ses?.user?.email || '')}</p>
@@ -113,7 +113,7 @@ function comConta() { return andando ??= (async () => {
   const d = certo(await sb.from('perfis').select('nick').maybeSingle()); if (!d) { nick = null; botao(); return criarPerfil(); }
   nick = d.nick; botao(); if (window.Hunt?.usar && window.Partida && !ligado) await carregar();
 })().catch(e => { botao(); if (e.cod === 'pagina_velha') pinta('parou', 'Página desatualizada', '<p>O PokeShow foi atualizado. Recarregue a página para continuar.</p>'); else { pinta('erro', 'Não consegui abrir a sua conta', `<p>${esc(traduz(e))}</p><button class="b ouro" id="ct-r">Tentar de novo</button>`); jan.querySelector('#ct-r').onclick = () => { jan.close(); comConta(); }; } }).finally(() => { andando = null; }); }
-const cv = location.hash.match(/^#convite-([a-z0-9]{20,64})$/); if (cv) { try { sessionStorage.setItem('ps-convite', cv[1]); } catch (e) { /* sem armazenamento */ } history.replaceState(null, '', location.pathname + '#inicio'); }
+const cv = location.hash.match(/^#convite-([a-z0-9]{20,64})$/); if (cv) { try { localStorage.setItem('ps-convite', cv[1]); } catch (e) { /* sem armazenamento */ } history.replaceState(null, '', location.pathname + '#inicio'); }
 const volta = new URLSearchParams(location.search).get('error_description'); if (volta) { history.replaceState(null, '', location.pathname + '#inicio'); entrar().then(() => diz(traduz(volta))); }
 botao();
 sb.auth.onAuthStateChange((ev, s) => { const antes = ses?.user?.id; ses = s; if (ev === 'PASSWORD_RECOVERY') { trocandoSenha = true; setTimeout(senhaNova, 0); return; }
