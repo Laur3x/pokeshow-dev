@@ -5,6 +5,10 @@
    raca: cenário do fundo (FIRE, WATER, GRASS, ELECTRIC...). pokemon: número na Pokedex.
    Só entra o que já funciona para os jogadores. Nada do site de teste nem de projetos futuros. */
 window.ATUALIZACOES = [
+  {id: '2026-12-29.18', data: '2026-12-29', itens: [
+    {icone: 'carrinho', titulo: 'Seus itens sempre à vista', texto: 'As suas pokébolas, poções e revives agora aparecem no topo da hunt, ao lado do ouro, e o número muda na hora. Clique em uma pokébola para escolher qual jogar. Clique em poções ou revives para abrir o Market.', raca: 'WATER', pokemon: 7},
+    {icone: 'alvo', titulo: 'Capturar é direto no mapa', texto: 'O quadro Caídos saiu, para a tela ficar mais limpa. A captura continua igual: clique no pokémon derrotado, no próprio mapa, para jogar a pokébola escolhida. Passe o mouse sobre ele para ver a chance. A captura automática não mudou.', raca: 'GRASS', pokemon: 2}
+  ]},
   {id: '2026-12-29.17', data: '2026-12-29', itens: [
     {icone: 'alvo', titulo: 'Golpes em área derrotam ainda mais', texto: 'O AoE e o AoE2 agora atraem os selvagens em volta: eles correm até o seu pokémon, e cada golpe pega mais deles de uma vez. O resultado são mais derrotas por hora. E ele só recebe dano de um por vez: aquele com quem está lutando.', raca: 'FIGHTING', pokemon: 66}
   ]},
