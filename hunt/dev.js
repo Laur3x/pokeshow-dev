@@ -1,9 +1,38 @@
-/* MODO DEV: só existe no site de teste e na prévia. Este arquivo NUNCA entra no pacote de produção.
-   Compra sem gastar ouro, cria ou edita qualquer pokémon e acelera a caçada. Mexe só no jogo salvo neste navegador. */
+/* MODO DEV: só existe no site de teste. Este arquivo NUNCA entra no pacote nem no servidor de produção.
+   Cada comando vira uma ação "dev" gravada na Partida; o servidor de teste importa este mesmo arquivo, repete e guarda na conta.
+   O servidor só aceita a ação das contas da lista dele (banco/funcao/gerar.py). Mudou este arquivo: reinstalar a função no teste. */
 (function () {
 'use strict';
+/* ---------- Regras: iguais na página e no servidor de teste ---------- */
+{
+  const R = typeof window === 'undefined' ? globalThis : window, H = R.HuntMotor, M = R.PvPMotor, int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, seis = (l, a, b) => Array.isArray(l) && l.length === 6 && l.every(v => int(v, a, b));
+  const bonito = p => p && int(p.n, 1, 1e6) && int(p.nv, 1, 200000) && int(p.q, 800, 1800) && int(p.pot, 1, 5) && typeof p.shiny === 'boolean' && seis(p.iv, 1, 32) && seis(p.ref, 0, 100) && p.ref[5] === 0;
+  const PEDRAS = [...new Set(Object.values(H.PEDRA))], CONFERE = {
+    item: d => Object.hasOwn(H.ITENS, d.k) && int(d.q, 1, 9999), tudo: d => d.k === 'itens' || d.k === 'pedras', ouro: d => int(d.v, 0, 1e12), treinador: d => int(d.nv, 1, 200000), curar: () => true,
+    ritmo: d => d.v === 1 || Object.values(H.BICICLETAS).includes(d.v), tempo: d => int(d.min, 1, 20),
+    pk: d => bonito(d.p) && int(d.alvo, -1, 20000) && int(d.qtd, 1, 50) && ['time', 'depot', 'col'].includes(d.onde) && typeof d.tr === 'boolean'
+  };
+  const conferir = d => !!d && typeof d === 'object' && typeof d.t === 'string' && Object.hasOwn(CONFERE, d.t) && !!CONFERE[d.t](d);
+  function fazer(d) {                     // this = o Jogo
+    const S = this.S, soma = (o, k, q) => { o[k] = Math.min(1e9, (o[k] || 0) + q); };
+    if (d.t === 'item') soma(S.itens, d.k, d.q); else if (d.t === 'tudo') { if (d.k === 'itens') for (const k in H.ITENS) soma(S.itens, k, 1000); else for (const k of PEDRAS) soma(S.pedras, k, 1e5); }
+    else if (d.t === 'ouro') S.ouro = d.v; else if (d.t === 'treinador') S.xp = H.xpTotal(d.nv); else if (d.t === 'curar') for (const p of S.time) { p.hp = 1e15; this.st(p); } else if (d.t === 'ritmo') this.ritmo = d.v;
+    else if (d.t === 'tempo') { const e = this.emit; this.emit = () => {}; try { for (let i = d.min * 60000 / H.DT; i > 0; i--) H.Jogo.prototype.tick.call(this); } finally { this.emit = e; } }
+    else if (d.t === 'pk') { const e = this.cat.por[d.p.n], q = d.p; if (!e) return 'Essa espécie não existe.'; const base = () => ({n: e.n, xp: H.xpTotal(q.nv), q: q.q / 1000, pot: q.pot, shiny: q.shiny && M.temShiny(e), iv: [...q.iv], ref: [...q.ref], vb: e.preco || 0, hp: 1e15, cd: {}}), id = () => 'dev' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+      if (d.alvo >= 0) { const p = [...S.time, ...S.depot][d.alvo]; if (!p) return 'Pokémon não encontrado.'; const antes = p.id; Object.assign(p, base(), {id: id()}); if (S.lider === antes) S.lider = p.id; this.st(p); S.dex[p.n] ??= [0, 0]; if (d.tr && !p.ini && this.nivelT < q.nv - 5) S.xp = H.xpTotal(q.nv - 5); return p.id; }   // nome novo: o banco não deixa trocar IV e qualidade de quem já nasceu
+      for (let i = 0; i < d.qtd; i++) { const time = d.onde === 'time' && S.time.length < H.TIME, col = d.onde === 'col'; if (!time && this.guardados(col).length >= 5000) return 'Não cabe mais nenhum.'; const x = Object.assign(base(), {id: id(), ini: false, ab: 0, col: col ? 0 : null}); this.st(x); S[time ? 'time' : 'depot'].push(x); (S.dex[x.n] ??= [0, 0])[1]++; }
+      if (d.tr && this.nivelT < q.nv - 5) S.xp = H.xpTotal(q.nv - 5); }
+    return '';
+  }
+  const registrar = () => { if (R.Partida && !('dev' in R.Partida.prototype)) R.Partida.acrescentar('dev', 1, conferir, fazer); }; registrar();
+  R.ModoDev = {fazer, conferir, registrar,
+    /* o servidor de teste chama antes de repetir: só as contas da lista, e no máximo 40 minutos adiantados por pedido */
+    recusa(contas, conta, p) { const l = (Array.isArray(p?.trechos) ? p.trechos : []).flatMap(t => Array.isArray(t?.acoes) ? t.acoes : []).filter(a => Array.isArray(a) && a[1] === 'dev'); return !!l.length && (!contas.includes(conta) || l.reduce((s, a) => s + (a[2]?.t === 'tempo' ? +a[2].min || 99 : 0), 0) > 40); }};
+}
+if (typeof document === 'undefined') return;
+/* ---------- Tela ---------- */
 const CH = 'ps-hunt-modo-dev', ST = ['HP', 'ATK', 'DEF', 'SP.ATK', 'SP.DEF', 'SPD'], NV_MAX = 200000;
-const ler = () => { try { return JSON.parse(localStorage.getItem(CH)) || {}; } catch (e) { return {}; } }, cfg = Object.assign({gratis: true, vel: 1}, ler()), guarda = () => { try { localStorage.setItem(CH, JSON.stringify({gratis: cfg.gratis, vel: cfg.vel})); } catch (e) { /* sem armazenamento */ } };
+const ler = () => { try { return JSON.parse(localStorage.getItem(CH)) || {}; } catch (e) { return {}; } }, cfg = Object.assign({gratis: true}, ler()), guarda = () => { try { localStorage.setItem(CH, JSON.stringify({gratis: cfg.gratis})); } catch (e) { /* sem armazenamento */ } };
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), nf = (v, d) => Number(v).toLocaleString('pt-BR', {minimumFractionDigits: d || 0, maximumFractionDigits: d || 0}), tira = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const lim = (v, a, b, d) => { v = Number(String(v).replace(',', '.')); return Number.isFinite(v) && v !== 0 ? Math.max(a, Math.min(b, v)) : d; };
 let G, F = null, busca = '', pagina = 'criar';
@@ -15,17 +44,18 @@ function valores() {               // do formulário para um pokémon dentro dos
 }
 function resumo() { const e = G.cat.por[F.n], p = valores(), nv = G.H.nivel(p.xp), s = G.M.stats(e, p, nv), n = G.H.nota(e, p); return `<b>${p.shiny ? 'Shiny ' : ''}${esc(e.nome)} Nv ${nf(nv)}</b><span>Nota <b>${n == null ? 'sem nota (lendário)' : nf(n, 3)}</b></span><span>IV <b>${G.M.soma(p.iv)}</b>/192</span><span>Vida <b>${nf(G.M.hpCombate(s[0]))}</b></span>${ST.slice(1).map((t, i) => `<span>${t} <b>${nf(s[i + 1])}</b></span>`).join('')}`; }
 function lista() { const t = tira(busca), l = G.DEX.dados.filter(d => !t || tira(d.nome).includes(t) || String(d.n) === t); return l.slice(0, 60).map(d => `<button data-n="${d.n}" aria-pressed="${d.n === F.n}"><span class="hu-s">${G.DEX.sprite(d)}</span><span>${esc(d.nome)}<small>nº ${d.n}</small></span></button>`).join('') + (l.length > 60 ? `<p class="hu-nt">Mais ${nf(l.length - 60)}. Digite o nome para achar.</p>` : l.length ? '' : '<p class="hu-nt">Nenhum pokémon com esse nome.</p>'); }
-function subirTreinador(nv) { const {S, H} = G; if (H.nivel(S.xp) < nv) S.xp = H.xpTotal(nv); }
+/* faz agora na página e já manda para a conta */
+let manda = 0;
+function dev(d, silencio) { const {J} = G, m = J.dev ? J.dev(d) : window.ModoDev.fazer.call(J, d); G.atualizar(); G.salvar(); if (G.conta) { clearTimeout(manda); manda = setTimeout(() => window.Conta?.enviar?.(), silencio ? 1500 : 300); } return m; }
 function aplicar() {
-  const {S, J, H} = G, p = valores(), nv = H.nivel(p.xp), e = G.cat.por[p.n], alvo = F.alvo && J.achar(F.alvo); Object.assign(F, {nivel: nv, q: p.q, pot: p.pot, iv: [...p.iv], ref: [...p.ref]});   // o formulário passa a mostrar o que valeu
-  if (alvo) { Object.assign(alvo, p, {vb: e.preco || 0, cd: {}}); alvo.hp = 1e15; J.st(alvo); if (F.treinador && !alvo.ini) subirTreinador(nv - 5); (S.dex[p.n] ??= [0, 0]); }
-  else { const q = Math.round(lim(F.qtd, 1, 50, 1)); let naEquipe = 0;
-    for (let i = 0; i < q; i++) { const x = {...p, iv: [...p.iv], ref: [...p.ref], id: 'dev' + Date.now().toString(36) + i + Math.random().toString(36).slice(2, 6), ini: false, vb: e.preco || 0, hp: 1e15, cd: {}, ab: 0, col: F.onde === 'col' ? 0 : null}, time = F.onde === 'time' && S.time.length < H.TIME; J.st(x); if (time) naEquipe++; S[time ? 'time' : 'depot'].push(x); (S.dex[p.n] ??= [0, 0])[1]++; }
-    if (F.treinador) subirTreinador(nv - 5); G.aviso(F.onde === 'time' && naEquipe < q ? `Criado. A equipe encheu: ${q - naEquipe} no Depot.` : F.onde === 'time' ? 'Criado e já está na equipe' : F.onde === 'col' ? 'Criado e guardado na Coleção' : 'Criado e guardado no Depot', '#8dff9a'); }
-  if (alvo) G.aviso('Alterações salvas', '#8dff9a'); G.atualizar(); G.salvar();
+  const {S, J, H} = G, p = valores(), nv = H.nivel(p.xp), alvo = F.alvo ? [...S.time, ...S.depot].findIndex(x => x.id === F.alvo) : -1, cabe = H.TIME - S.time.length, qtd = Math.round(lim(F.qtd, 1, 50, 1));
+  Object.assign(F, {nivel: nv, q: p.q, pot: p.pot, iv: [...p.iv], ref: [...p.ref]});   // o formulário passa a mostrar o que valeu
+  const m = dev({t: 'pk', alvo, p: {n: p.n, nv, q: Math.round(p.q * 1000), pot: p.pot, shiny: p.shiny, iv: p.iv, ref: p.ref}, onde: F.onde, qtd, tr: F.treinador});
+  if (alvo >= 0) { if (J.achar(m)) { F.alvo = m; G.aviso('Alterações salvas', '#8dff9a'); } else G.aviso(m, '#ff9a3c'); } else if (m) G.aviso(m, '#ff9a3c');
+  else G.aviso(F.onde === 'time' && cabe < qtd ? `Criado. A equipe encheu: ${qtd - Math.max(0, cabe)} no Depot.` : F.onde === 'time' ? 'Criado e já está na equipe' : F.onde === 'col' ? 'Criado e guardado na Coleção' : 'Criado e guardado no Depot', '#8dff9a');
 }
 function abrir() {
-  const {S, H, cat} = G; F ??= padrao(S.time[0].n); if (F.alvo && !G.J.achar(F.alvo)) F.alvo = ''; const e = cat.por[F.n], sh = G.M.temShiny(e); let h = `<div class="hu-ab"><button class="b ${pagina === 'criar' ? '' : 'off'}" data-p="criar">Criar ou editar pokémon</button><button class="b ${pagina === 'itens' ? '' : 'off'}" data-p="itens">Compras, treinador e velocidade</button></div>`;
+  const {S, H, cat} = G; F ??= padrao(S.time[0].n); if (F.alvo && !G.J.achar(F.alvo)) F.alvo = ''; const e = cat.por[F.n], sh = G.M.temShiny(e); let h = `<div class="hu-ab"><button class="b ${pagina === 'criar' ? '' : 'off'}" data-p="criar">Criar ou editar pokémon</button><button class="b ${pagina === 'itens' ? '' : 'off'}" data-p="itens">Compras, treinador e tempo</button></div>`;
   if (pagina === 'criar') { const todos = [...S.time, ...S.depot].slice(0, 200);
     h += `<div class="dv-g"><div class="dv-f"><input type="search" data-q placeholder="Buscar por nome ou número" aria-label="Buscar pokémon" value="${esc(busca)}"><div class="dv-l">${lista()}</div></div><div class="dv-f">
       <label>O que fazer<select data-s="alvo"><option value="">Criar um pokémon novo</option>${todos.map(p => `<option value="${esc(p.id)}" ${p.id === F.alvo ? 'selected' : ''}>Editar: ${p.shiny ? 'Shiny ' : ''}${esc(cat.por[p.n].nome)} Nv ${nf(H.nivel(p.xp))}${S.time.includes(p) ? ' (equipe)' : ''}</option>`).join('')}</select></label>
@@ -37,22 +67,23 @@ function abrir() {
       <div class="dv-n">${resumo()}</div><button class="b ouro" data-ok>${F.alvo ? 'Salvar alterações' : 'Criar pokémon'}</button></div></div>`; }
   else h += `<div class="dv-t"><section><h3>Compras</h3><label class="dv-c"><input type="checkbox" data-g ${cfg.gratis ? 'checked' : ''}>Comprar no Market sem gastar ouro</label><button class="b" data-a="itens">Ganhar 1.000 de cada item</button><button class="b" data-a="pedras">Ganhar 100 mil de cada pedra</button><label>Ouro<input data-ouro inputmode="numeric" value="${S.ouro}"></label><button class="b" data-a="ouro">Definir ouro</button></section>
     <section><h3>Treinador</h3><label>Nível (1 a 200.000)<input data-nt inputmode="numeric" value="${H.nivel(S.xp)}"></label><button class="b" data-a="nt">Definir nível</button><p class="hu-nt">O nível do treinador abre as regiões e as hunts do Mapa.</p><button class="b" data-a="cura">Curar a equipe agora</button></section>
-    <section><h3>Velocidade da caçada</h3><div class="hu-l">${[1, 5, 20, 60].map(v => `<button class="b ${v === cfg.vel ? '' : 'off'}" data-v="${v}">${v}×</button>`).join('')}</div><p class="hu-nt">Vale para XP, ouro, golpes e tempo no chão.</p></section>
-    <section><h3>Testar bicicleta</h3><div class="hu-l">${[['A pé', 1], ...Object.entries(H.BICICLETAS)].map(([n, r]) => `<button class="b ${r === G.J.ritmo ? '' : 'off'}" data-bi="${r}">${n}</button>`).join('')}</div><p class="hu-nt">Só encurta a caminhada. Volta para “A pé” ao recarregar a página.</p></section></div>`;
+    <section><h3>Adiantar a caçada</h3><div class="hu-l">${[1, 5, 20].map(v => `<button class="b" data-v="${v}" ${S.hunt ? '' : 'disabled'}>${v} min</button>`).join('')}</div><p class="hu-nt">${S.hunt ? 'Joga esse tempo de uma vez: XP, ouro, itens e quedas valem.' : 'Entre em uma hunt para usar.'}</p></section>
+    <section><h3>Testar bicicleta</h3><div class="hu-l">${[['A pé', 1], ...Object.entries(H.BICICLETAS)].map(([n, r]) => `<button class="b ${r === G.J.ritmo ? '' : 'off'}" data-bi="${r}">${n}</button>`).join('')}</div><p class="hu-nt">Só encurta a caminhada. Fica até você trocar.</p></section></div>`;
   const y = G.el.querySelector('dialog .dv-l')?.scrollTop || 0, c = G.abrirJ('Modo dev, só no site de teste', h), L = c.querySelector('.dv-l'); if (L) L.scrollTop = y;
   const ver = () => { const r = c.querySelector('.dv-n'); if (r) r.innerHTML = resumo(); };
   c.oninput = ev => { const t = ev.target, D = t.dataset; if ('q' in D) { busca = t.value; L.innerHTML = lista(); L.scrollTop = 0; } else if (D.c) F[D.c] = t.value; else if (D.iv) F.iv[D.iv] = t.value; else if (D.ref) F.ref[D.ref] = t.value; else if (D.k) F[D.k] = t.checked; else return; ver(); };
   c.onchange = ev => { const t = ev.target, D = t.dataset; if ('g' in D) { cfg.gratis = t.checked; guarda(); } else if (D.s === 'alvo') { const p = t.value && G.J.achar(t.value); F.alvo = t.value; if (p) Object.assign(F, {n: p.n, nivel: H.nivel(p.xp), q: p.q, pot: p.pot, shiny: p.shiny, iv: [...p.iv], ref: [...p.ref]}); abrir(); } else if (D.s) { F[D.s] = t.value; ver(); } };
   c.onclick = ev => { ev.stopPropagation(); const b = ev.target.closest('button'); if (!b) return; const D = b.dataset, val = s => c.querySelector(s).value.replace(/\./g, '');
     if (D.p) { pagina = D.p; abrir(); } else if (D.n) { F.n = +D.n; abrir(); } else if (D.ivTodos) { F.iv = F.iv.map(() => D.ivTodos === 'x' ? 1 + Math.floor(Math.random() * 32) : +D.ivTodos); abrir(); } else if ('ok' in D) { aplicar(); abrir(); }
-    else if (D.v) { cfg.vel = +D.v; guarda(); abrir(); }
-    else if (D.bi) { G.J.ritmo = +D.bi; abrir(); }
-    else if (D.a) { if (D.a === 'itens') for (const k in H.ITENS) S.itens[k] = (S.itens[k] || 0) + 1000; else if (D.a === 'pedras') for (const k of new Set(Object.values(H.PEDRA))) S.pedras[k] = (S.pedras[k] || 0) + 1e5; else if (D.a === 'ouro') S.ouro = Math.round(lim(val('[data-ouro]'), 0, 1e15, 0)); else if (D.a === 'nt') S.xp = H.xpTotal(Math.round(lim(val('[data-nt]'), 1, NV_MAX, 1))); else for (const p of S.time) { p.hp = 1e15; G.J.st(p); } G.aviso('Feito', '#8dff9a'); G.atualizar(); G.salvar(); abrir(); } };
+    else if (D.v) { const L = G.conta && window.Conta?.ligado; if (L && (L.ocupado || L.pend.length)) { G.aviso('Ainda estou guardando o comando anterior. Tente de novo em alguns segundos.', '#ff9a3c'); return; } const a = [S.sessao.abates, S.sessao.ouro]; dev({t: 'tempo', min: +D.v}); window.Conta?.enviar?.(); G.aviso(`${D.v} min adiantados: ${nf(S.sessao.abates - a[0])} derrotados e ${nf(S.sessao.ouro - a[1])} de ouro`, '#8dff9a'); abrir(); }
+    else if (D.bi) { dev({t: 'ritmo', v: +D.bi}); abrir(); }
+    else if (D.a) { const N = (x, a, b) => Math.round(lim(val(x), a, b, a)); dev(D.a === 'itens' || D.a === 'pedras' ? {t: 'tudo', k: D.a} : D.a === 'ouro' ? {t: 'ouro', v: N('[data-ouro]', 0, 1e12)} : D.a === 'nt' ? {t: 'treinador', nv: N('[data-nt]', 1, NV_MAX)} : {t: 'curar'}); G.aviso('Feito', '#8dff9a'); abrir(); } };
 }
 function ligar(pecas) {
-  G = pecas; const J = G.J, andar = J.andar, comprar = J.comprar, max = J.maxCompra, emit = J.emit;
-  J.andar = ms => andar.call(J, ms * cfg.vel); J.emit = o => { if (cfg.vel > 5 && o.k === 'golpe') return; emit(o); };
-  J.maxCompra = k => cfg.gratis ? 9999 : max.call(J, k); J.comprar = (k, q) => { if (!cfg.gratis) return comprar.call(J, k, q); const o = J.S.ouro; J.S.ouro = 1e15; const e = comprar.call(J, k, q); J.S.ouro = o; return e; };
+  G = pecas; if (G.conta && !G.conta.recursos?.dev) return;      // conta comum no site de teste: joga sem o modo dev
+  window.ModoDev.registrar();                                     // na página, a Partida carrega depois deste arquivo
+  const J = G.J, comprar = J.comprar, max = J.maxCompra, por = (k, v) => Object.defineProperty(J, k, {value: v, configurable: true, writable: true});
+  por('maxCompra', k => cfg.gratis ? 9999 : max.call(J, k)); por('comprar', (k, q) => cfg.gratis ? dev({t: 'item', k, q: Math.max(1, Math.min(9999, Math.trunc(q) || 1))}, true) : comprar.call(J, k, q));
   if (!document.getElementById('dv-css')) { const s = document.createElement('style'); s.id = 'dv-css'; s.textContent = css; document.head.append(s); }
   const b = document.createElement('button'); b.className = 'b dv-b'; b.textContent = 'Modo dev'; b.onclick = ev => { ev.stopPropagation(); abrir(); }; G.el.querySelector('.hu-top').append(b);
 }

@@ -51,7 +51,7 @@ function jogar() {
   <div class="hu-lado"><section class="win hu-pn"><h3>Caídos <small>30 s no chão</small></h3><div class="hu-bs" id="hu-bolas"></div><div class="hu-corpos" id="hu-corpos"></div></section><section class="win hu-pn" id="hu-auto"></section><section class="win hu-pn"><h3>Sessão <small><button class="b off" style="min-height:32px" data-a="zerar">Zerar</button></small></h3><div class="hu-se" id="hu-se"></div></section></div></div>`;
   skDe = ''; cv = $('canvas'); medir(); cv.onclick = clicarCena; textos = []; voos = []; fila = []; bat.clear(); FX.limpar(); J = F ? F.criar(cat, S, evento) : new H.Jogo(cat, S, evento); cenDe = ''; auto(); sujo = true; ultimo = performance.now(); painel(true); estender(); const n = ++vez; requestAnimationFrame(t => quadro(t, n));
 }
-function estender() { if (extensao && !F) extensao({J, S, cat, DEX, H, M, el, abrirJ, fechar, salvar, aviso, icone, pedraIco, atualizar() { sujo = true; }}); }
+function estender() { if (extensao) extensao({conta: F, J, S, cat, DEX, H, M, el, abrirJ, fechar, salvar, aviso, icone, pedraIco, atualizar() { sujo = true; }}); }
 function medir() { if (!cv || !cv.isConnected) return; const d = Math.min(1.5, devicePixelRatio || 1), r = cv.parentElement.getBoundingClientRect(); W = r.width; Hh = r.height; cv.width = W * d; cv.height = Hh * d; g = cv.getContext('2d'); cam.d = d; cam.b = Math.max(.6, Math.min(1.25, Math.max(Hh / (13 * C), W / (22 * C)))); cam.z = cam.b * zoom; FX.preparar(g, C); }
 
 /* ---------- O que acontece na caçada ---------- */

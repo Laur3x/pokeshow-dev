@@ -40,18 +40,32 @@ function robo() {
 /* cada prova vale para um pedido só */
 function usarProva() { if (!CFG.turnstile) return undefined; if (!prova) throw Error('Espere a verificação contra robôs terminar.'); const x = prova, el = jan.querySelector('#ct-ts'); prova = ''; setTimeout(() => { if (el?.isConnected && el.dataset.w) window.turnstile.reset(el.dataset.w); }, 1500); return x; }
 
+/* ---------- Google na própria página: a pessoa vê o endereço do PokeShow, e não o do banco ---------- */
+let gsi = null;
+async function google() {
+  const el = jan.querySelector('#ct-g'); if (!el) return;
+  try {
+    const g = await (gsi ??= new Promise((ok, no) => { const c = document.createElement('script'); c.src = 'https://accounts.google.com/gsi/client'; c.onload = () => ok(window.google.accounts.id); c.onerror = () => { gsi = null; no(Error()); }; document.head.append(c); }));
+    const nonce = [...crypto.getRandomValues(new Uint8Array(24))].map(x => x.toString(16).padStart(2, '0')).join(''), hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(nonce)))].map(x => x.toString(16).padStart(2, '0')).join('');
+    if (!el.isConnected) return;
+    g.initialize({client_id: CFG.google, nonce: hash, ux_mode: 'popup', use_fedcm_for_button: true, callback: async x => { diz(''); try { certo(await sb.auth.signInWithIdToken({provider: 'google', token: x.credential, nonce})); jan.close(); } catch (e) { await google(); diz(traduz(e)); } }});
+    el.textContent = ''; g.renderButton(el, {type: 'standard', theme: 'outline', size: 'large', text: 'continue_with', shape: 'rectangular', logo_alignment: 'center', locale: 'pt-BR', width: Math.min(400, Math.floor(el.clientWidth) || 300)});
+  } catch (e) { if (el.isConnected) { el.outerHTML = '<button class="b ct-p google" data-p="google">Continuar com Google</button>'; ligaP(); } }   // bloqueador ou rede: segue pelo caminho antigo
+}
+const ligaP = () => jan.querySelectorAll('[data-p]').forEach(b => b.onclick = async () => { b.disabled = true; try { certo(await sb.auth.signInWithOAuth({provider: b.dataset.p, options: {redirectTo: base}})); } catch (e) { diz(traduz(e)); b.disabled = false; } });
+
 async function entrar(modo) {
   modo = modo || 'entrar'; pinta('entrar', 'Entrar no PokeShow', '<p>Carregando…</p>');
   if (!abertos) try { const r = await fetch(URLB + '/auth/v1/settings', {headers: {apikey: CFG.supabaseChavePublicavel}}); abertos = await r.json(); } catch (e) { return pinta('entrar', 'Entrar no PokeShow', '<p>Sem conexão com o servidor. Tente de novo em instantes.</p>'); }
   const p = Object.keys(PROV).filter(k => abertos.external?.[k]), mail = abertos.external?.email, fechado = abertos.disable_signup, T = {entrar: 'Entrar', criar: 'Criar conta', senha: 'Receber link'}[modo];
   pinta('entrar', modo === 'criar' ? 'Criar conta no PokeShow' : modo === 'senha' ? 'Trocar a senha' : 'Entrar no PokeShow',
-    `${modo === 'senha' ? '<p>Digite seu e-mail. Enviamos um link para escolher uma senha nova.</p>' : p.map(k => `<button class="b ct-p ${k}" data-p="${k}">Continuar com ${PROV[k]}</button>`).join('') + (p.length && mail ? '<p class="ct-ou">ou com e-mail</p>' : '')}
+    `${modo === 'senha' ? '<p>Digite seu e-mail. Enviamos um link para escolher uma senha nova.</p>' : p.map(k => k === 'google' && CFG.google ? '<div id="ct-g">Abrindo o botão do Google…</div>' : `<button class="b ct-p ${k}" data-p="${k}">Continuar com ${PROV[k]}</button>`).join('') + (p.length && mail ? '<p class="ct-ou">ou com e-mail</p>' : '')}
     ${mail ? `<form id="ct-f">${campo('email', 'E-mail', 'email', 'autocomplete="email" maxlength="200"')}${modo === 'senha' ? '' : campo('senha', 'Senha', 'password', modo === 'criar' ? 'autocomplete="new-password" minlength="10" maxlength="72" aria-describedby="ct-h"' : 'autocomplete="current-password" maxlength="72"')}${modo === 'criar' ? '<small id="ct-h">Pelo menos 10 letras. Use uma senha que você não usa em outro site.</small>' : ''}${CFG.turnstile ? '<div id="ct-ts"></div>' : ''}<button class="b ouro" type="submit">${T}</button></form>
     <div class="ct-l">${modo === 'entrar' ? '<button data-m="criar">Criar conta</button><button data-m="senha">Esqueci a senha</button>' : '<button data-m="entrar">Já tenho conta</button>'}</div>` : ''}
     ${fechado ? '<p class="ct-n">A criação de contas novas ainda não está aberta. Quem já tem conta entra normalmente.</p>' : ''}
     <p class="ct-n">Para criar a conta é preciso ter 18 anos ou mais. Guardamos seu e-mail e o progresso do jogo: ${docs}. Com Discord ou Google, o PokeShow não recebe a sua senha.</p>`);
   jan.querySelectorAll('[data-m]').forEach(b => b.onclick = () => entrar(b.dataset.m));
-  jan.querySelectorAll('[data-p]').forEach(b => b.onclick = async () => { b.disabled = true; try { certo(await sb.auth.signInWithOAuth({provider: b.dataset.p, options: {redirectTo: base}})); } catch (e) { diz(traduz(e)); b.disabled = false; } });
+  ligaP(); google();
   if (mail) robo();
   if (mail) form('#ct-f', async d => { const captchaToken = usarProva(), email = d.get('email').trim(), password = d.get('senha');
     if (modo === 'entrar') { certo(await sb.auth.signInWithPassword({email, password, options: {captchaToken}})); jan.close(); }
@@ -103,9 +117,10 @@ async function chamar(corpo, fim) {
 const estado = () => !ligado ? 'Seu progresso fica guardado na conta.' : ligado.parou ? ligado.parou : sinc.m || (sinc.t ? `Progresso guardado às ${new Date(sinc.t).toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'})}.` : 'Seu progresso fica guardado na conta.');
 function mostra(m) { sinc.m = m || ''; const s = jan.querySelector('#ct-s'); if (s && tela === 'minha') s.textContent = estado(); alvo.firstChild?.classList.toggle('ct-ruim', !!m); }
 async function carregar() {
-  const L = {versao: 0, aba: '', J: null, S: null, cena: null, pend: [], ocupado: null, ultimo: Date.now(), parou: ''}, poe = r => { L.S = r.S; L.cena = r.cena; L.versao = r.versao || 0; L.aba = r.aba || ''; L.J = null; L.pend = []; L.ultimo = Date.now(); };
+  const L = {versao: 0, aba: '', J: null, S: null, cena: null, pend: [], ocupado: null, ultimo: Date.now(), parou: ''}, poe = r => { L.S = r.S; L.cena = r.cena; L.recursos = r.recursos || null; L.versao = r.versao || 0; L.aba = r.aba || ''; L.J = null; L.pend = []; L.ultimo = Date.now(); };
   poe(await chamar({op: 'carregar'})); ligado = L; mostra('');
   window.Hunt.usar({
+    get recursos() { return L.recursos; },
     carregar() { if (L.J) { L.pend.push(L.J.fechar()); L.cena = L.J.cena(); L.S = L.J.S; L.J = null; } return L.S; },
     guardar() { if (Date.now() - L.ultimo > CADA) enviar(); },
     criar(cat, S, emit) { L.J = new window.Partida(cat, S, emit, L.cena); return L.J; },
