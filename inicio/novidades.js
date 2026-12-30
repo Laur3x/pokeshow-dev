@@ -5,6 +5,9 @@
    raca: cenário do fundo (FIRE, WATER, GRASS, ELECTRIC...). pokemon: número na Pokedex.
    Só entra o que já funciona para os jogadores. Nada do site de teste nem de projetos futuros. */
 window.ATUALIZACOES = [
+  {id: '2026-12-30.4', data: '2026-12-30', itens: [
+    {icone: 'janela', titulo: 'Cards da equipe mais limpos', texto: 'Os selos de AoE e Z-move agora ficam embaixo da figura do pokémon. O nome, os selos e a vida aparecem inteiros, mesmo em quem tem tudo ao mesmo tempo.', raca: 'FIRE', pokemon: 6}
+  ]},
   {id: '2026-12-30.3', data: '2026-12-30', itens: [
     {icone: 'lupa', titulo: 'Cada pokémon agora tem um código só dele', texto: 'Todo pokémon ganha um código único assim que é capturado. Abra a ficha para ver o dele. Na aba Status e refino, a parte Identidade conta quando e em qual hunt ele foi capturado e quando evoluiu. Os que você já tinha também ganharam código, só que sem o local da captura, que antes não era anotado.', raca: 'PSYCHIC', pokemon: 137}
   ]},
