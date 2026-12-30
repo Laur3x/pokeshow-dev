@@ -55,7 +55,7 @@ function opcoes(m) {
 }
 function pinta(desce) {
   const f = $('.ch-f'); f.hidden = !fixada; f.textContent = fixada || '';
-  const embaixo = desce || noFim(), y = lista.scrollTop; lista.replaceChildren(...msgs.map(linha)); if (!msgs.length) lista.append(cria('p', 'ch-v', leu ? 'Ninguém escreveu nos últimos 7 dias. Seja o primeiro!' : falhas ? 'Sem conexão com o chat. Tentando de novo.' : 'Carregando…'));
+  const embaixo = desce || noFim(), y = lista.scrollTop; lista.replaceChildren(...msgs.map(linha)); if (!msgs.length) lista.append(cria('p', 'ch-v', leu ? 'Ninguém escreveu ainda. A conversa recomeça do zero a cada 6 horas.' : falhas ? 'Sem conexão com o chat. Tentando de novo.' : 'Carregando…'));
   if (embaixo) fim(); else lista.scrollTop = y;
   campo.placeholder = aviso ? 'Só leitura por enquanto' : 'Escreva aqui'; if (aviso) avisa(maiuscula(aviso)); else if ($('.ch-a').dataset.av) avisa(''); $('.ch-a').dataset.av = aviso ? 1 : '';
 }

@@ -19,7 +19,7 @@ window.ATUALIZACOES = [
   {id: '2026-12-30.chat1', data: '2026-12-30', itens: [
     {icone: 'gente', titulo: 'O chat global chegou', texto: 'Converse com todos os jogadores sem sair da caçada. O chat fica embaixo das automações, à direita do mapa, e um clique no título abre ou recolhe. Para escrever, chegue ao nível 10 de treinador. Dá para mandar uma mensagem a cada 30 segundos.', raca: 'PSYCHIC', pokemon: 196},
     {icone: 'nick', titulo: 'Clique no nick de alguém', texto: 'Você pode ver o perfil, responder, denunciar ou bloquear. Escreva @ e o nick para chamar uma pessoa: a mensagem aparece destacada para ela.', raca: 'FAIRY', pokemon: 700},
-    {icone: 'cofre', titulo: 'Um lugar tranquilo para conversar', texto: 'Links e ofensas pesadas não passam, e a equipe analisa as denúncias. As mensagens somem depois de 7 dias, e você pode apagar as suas quando quiser. Não escreva dados pessoais nem senhas no chat.', raca: 'STEEL', pokemon: 376}
+    {icone: 'cofre', titulo: 'Um lugar tranquilo para conversar', texto: 'Links e ofensas pesadas não passam, e a equipe analisa as denúncias. A conversa recomeça do zero a cada 6 horas (à meia-noite, às 6h, ao meio-dia e às 18h, no horário de Brasília), e você pode apagar as suas quando quiser. Não escreva dados pessoais nem senhas no chat.', raca: 'STEEL', pokemon: 376}
   ]},
   {id: '2026-12-30.amigos', data: '2026-12-30', itens: [
     {icone: 'novo', titulo: 'Lista de amigos', texto: 'Abra Amigos no menu, procure um jogador pelo nick e envie um pedido, com um recado se quiser. Quando ele aceitar, vocês veem quando o outro está online e há quanto tempo jogou. Cabem 300 amigos, e a lista abre no nível 10 de treinador.', raca: 'FAIRY', pokemon: 36},
