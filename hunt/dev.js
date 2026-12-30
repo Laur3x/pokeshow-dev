@@ -8,14 +8,14 @@
   const R = typeof window === 'undefined' ? globalThis : window, H = R.HuntMotor, M = R.PvPMotor, int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, seis = (l, a, b) => Array.isArray(l) && l.length === 6 && l.every(v => int(v, a, b));
   const bonito = p => p && int(p.n, 1, 1e6) && int(p.nv, 1, 200000) && int(p.q, 800, 1800) && int(p.pot, 1, 5) && typeof p.shiny === 'boolean' && seis(p.iv, 1, 32) && seis(p.ref, 0, 100) && p.ref[5] === 0;
   const PEDRAS = [...new Set(Object.values(H.PEDRA))], CONFERE = {
-    item: d => Object.hasOwn(H.ITENS, d.k) && int(d.q, 1, 9999), tudo: d => d.k === 'itens' || d.k === 'pedras', ouro: d => int(d.v, 0, 1e12), treinador: d => int(d.nv, 1, 200000), curar: () => true,
+    item: d => Object.hasOwn(H.ITENS, d.k) && int(d.q, 1, 9999), tira: d => Object.hasOwn(H.ITENS, d.k) && H.VENDE.includes(H.ITENS[d.k].tipo) && int(d.q, 1, 1e9), tudo: d => d.k === 'itens' || d.k === 'pedras', ouro: d => int(d.v, 0, 1e12), treinador: d => int(d.nv, 1, 200000), curar: () => true,
     bici: () => true, vip: d => int(d.min, 0, 129600), casa: () => true, area: d => ['aoe', 'aoe2', 'frag', 'mega', 'z', 'z80'].includes(d.q), tempo: d => int(d.min, 1, 20),
     pk: d => bonito(d.p) && int(d.alvo, -1, 20000) && int(d.qtd, 1, 50) && ['time', 'depot', 'col'].includes(d.onde) && typeof d.tr === 'boolean'
   };
   const conferir = d => !!d && typeof d === 'object' && typeof d.t === 'string' && Object.hasOwn(CONFERE, d.t) && !!CONFERE[d.t](d);
   function fazer(d) {                     // this = o Jogo
     const S = this.S, soma = (o, k, q) => { o[k] = Math.min(1e9, (o[k] || 0) + q); };
-    if (d.t === 'item') soma(S.itens, d.k, d.q); else if (d.t === 'tudo') { if (d.k === 'itens') for (const k in H.ITENS) soma(S.itens, k, 1000); else for (const k of PEDRAS) soma(S.pedras, k, 1e5); }
+    if (d.t === 'item') soma(S.itens, d.k, d.q); else if (d.t === 'tira') { if (!(S.itens[d.k] >= d.q)) return 'Você não tem tudo isso.'; if ((S.itens[d.k] -= d.q) <= 0) delete S.itens[d.k]; } else if (d.t === 'tudo') { if (d.k === 'itens') for (const k in H.ITENS) soma(S.itens, k, 1000); else for (const k of PEDRAS) soma(S.pedras, k, 1e5); }
     else if (d.t === 'ouro') S.ouro = d.v; else if (d.t === 'treinador') S.xp = H.xpTotal(d.nv); else if (d.t === 'curar') for (const p of S.time) { p.hp = 1e15; this.st(p); } else if (d.t === 'bici') { for (const r in H.BICICLETAS) S.itens[H.kb(r)] = 1; this.esperaBici = 0; }
     else if (d.t === 'casa') for (const r in H.CASAS) this.ganharCasa(r);
     else if (d.t === 'vip') { if (d.min) S.vip = this.relogio + d.min * 60000; else delete S.vip; }
@@ -69,7 +69,7 @@ function abrir() {
       <label class="dv-c"><input type="checkbox" data-k="shiny" ${F.shiny && sh ? 'checked' : ''} ${sh ? '' : 'disabled'}>Shiny${sh ? '' : ' (esta espécie não tem)'}</label><label class="dv-c"><input type="checkbox" data-k="treinador" ${F.treinador ? 'checked' : ''}>Subir o nível do treinador, se precisar, para poder usar</label>
       ${F.alvo ? '' : `<label>Guardar em<select data-s="onde">${[['time', 'Equipe (se couber)'], ['depot', 'Depot'], ['col', 'Coleção']].map(([k, t]) => `<option value="${k}" ${k === F.onde ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`}
       <div class="dv-n">${resumo()}</div><button class="b ouro" data-ok>${F.alvo ? 'Salvar alterações' : 'Criar pokémon'}</button></div></div>`; }
-  else h += `<div class="dv-t"><section><h3>Compras</h3><label class="dv-c"><input type="checkbox" data-g ${cfg.gratis ? 'checked' : ''}>Comprar no Market sem gastar ouro</label><button class="b" data-a="itens">Ganhar 1.000 de cada item</button><button class="b" data-a="pedras">Ganhar 100 mil de cada pedra</button><label>Ouro<input data-ouro inputmode="numeric" value="${S.ouro}"></label><button class="b" data-a="ouro">Definir ouro</button></section>
+  else h += `<div class="dv-t"><section><h3>Compras</h3><label class="dv-c"><input type="checkbox" data-g ${cfg.gratis ? 'checked' : ''}>Comprar no Market sem gastar ouro (e vender itens sem ganhar)</label><button class="b" data-a="itens">Ganhar 1.000 de cada item</button><button class="b" data-a="pedras">Ganhar 100 mil de cada pedra</button><label>Ouro<input data-ouro inputmode="numeric" value="${S.ouro}"></label><button class="b" data-a="ouro">Definir ouro</button></section>
     <section><h3>Treinador</h3><label>Nível (1 a 200.000)<input data-nt inputmode="numeric" value="${H.nivel(S.xp)}"></label><button class="b" data-a="nt">Definir nível</button><p class="hu-nt">O nível do treinador abre as regiões e as hunts do Mapa.</p><button class="b" data-a="cura">Curar a equipe agora</button></section>
     <section><h3>Adiantar a caçada</h3><div class="hu-l">${[1, 5, 20].map(v => `<button class="b" data-v="${v}" ${S.hunt ? '' : 'disabled'}>${v} min</button>`).join('')}</div><p class="hu-nt">${S.hunt ? 'Joga esse tempo de uma vez: XP, ouro, itens e quedas valem.' : 'Entre em uma hunt para usar.'}</p></section>
     <section><h3>Hora do dia no mapa</h3><div class="hu-l" style="flex-wrap:wrap">${[['', 'Brasília'], ['6', 'Nascer do sol'], ['9', 'Manhã'], ['14.5', 'Tarde'], ['17.8', 'Pôr do sol'], ['22', 'Noite']].map(([v, n]) => `<button class="b ${v === horaT ? '' : 'off'}" data-ho="${v}">${n}</button>`).join('')}</div><p class="hu-nt">Só muda a luz, nesta aba. Recarregar a página volta para a hora de Brasília.</p></section>
@@ -87,8 +87,9 @@ function abrir() {
 function ligar(pecas) {
   G = pecas; if (G.conta && !G.conta.recursos?.dev) return;      // conta comum no site de teste: joga sem o modo dev
   window.ModoDev.registrar();                                     // na página, a Partida carrega depois deste arquivo
-  const J = G.J, comprar = J.comprar, max = J.maxCompra, por = (k, v) => Object.defineProperty(J, k, {value: v, configurable: true, writable: true});
+  const J = G.J, comprar = J.comprar, max = J.maxCompra, valorItem = J.valorItem, venderItem = J.venderItem, por = (k, v) => Object.defineProperty(J, k, {value: v, configurable: true, writable: true});
   por('maxCompra', k => cfg.gratis ? 9999 : max.call(J, k)); por('comprar', (k, q) => cfg.gratis ? dev({t: 'item', k, q: Math.max(1, Math.min(9999, Math.trunc(q) || 1))}, true) : comprar.call(J, k, q));
+  por('valorItem', (k, q) => cfg.gratis ? 0 : valorItem.call(J, k, q)); por('venderItem', (k, q) => { if (!cfg.gratis) return venderItem.call(J, k, q); G.aviso('Compra grátis ligada: a venda de itens não dá ouro. Desligue no Modo dev para testar.', '#ffd25a'); return dev({t: 'tira', k, q}, true); });
   if (!document.getElementById('dv-css')) { const s = document.createElement('style'); s.id = 'dv-css'; s.textContent = css; document.head.append(s); }
   const b = document.createElement('button'); b.className = 'b dv-b'; b.textContent = 'Modo dev'; b.onclick = ev => { ev.stopPropagation(); abrir(); }; G.el.querySelector('.hu-top').append(b);
 }
