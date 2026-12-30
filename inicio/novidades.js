@@ -5,6 +5,14 @@
    raca: cenário do fundo (FIRE, WATER, GRASS, ELECTRIC...). pokemon: número na Pokedex.
    Só entra o que já funciona para os jogadores. Nada do site de teste nem de projetos futuros. */
 window.ATUALIZACOES = [
+  {id: '2026-12-30.boss', data: '2026-12-30', itens: [
+    {icone: 'trofeu', titulo: 'Os bosses chegaram', texto: 'São 27 lendários, três em cada região, de Kanto a Paldea. Abra o botão Bosses, no topo da hunt, e desafie um deles em uma arena só sua. Kanto abre no nível 300 do treinador.', raca: 'WATER', pokemon: 382},
+    {icone: 'novo', titulo: 'Boss Token: a sua entrada', texto: 'Cada luta gasta 1 Boss Token. Ele cai na Outland, com 0,01% de chance por derrota. Se o boss vencer, o token não volta, mas ninguém perde XP.', raca: 'GROUND', pokemon: 383},
+    {icone: 'cofre', titulo: 'Prêmios que trocam todo dia às 18h', texto: 'Fragmentos de Mega Stone comum e shiny, fragmentos de Z-Move e de AoE e tickets do Safari e da Arena Mística. Quanto mais avançada a região, maior a chance. Os tickets ficam guardados na Mochila até essas áreas chegarem.', raca: 'ELECTRIC', pokemon: 145},
+    {icone: 'alvo', titulo: 'Leve 5 pokémons no nível do boss', texto: 'Com uma equipe mais fraca, o boss bate mais forte. A janela mostra quanto, quem da sua equipe já chegou ao nível e contra quais tipos o boss é fraco.', raca: 'FIRE', pokemon: 146},
+    {icone: 'nota', titulo: 'Shiny também megaevolui, e a Casa Lendária existe', texto: 'Junte 5 Fragmentos de Mega Shiny Stone e monte a pedra do seu shiny. E cada vitória contra um boss tem 0,005% de chance de dar a Casa Lendária.', raca: 'DRAGON', pokemon: 3384},
+    {icone: 'passo', titulo: 'VIP luta em sequência', texto: 'Com o VIP, ligue a repetição e uma luta começa depois da outra, com a equipe curada, até os seus tokens acabarem. No fim aparece o resumo de tudo o que você ganhou.', raca: 'PSYCHIC', pokemon: 150}
+  ]},
   {id: '2026-12-30.mh3', data: '2026-12-30', itens: [
     {icone: 'alvo', titulo: 'Melhor Hunt mais certeira', texto: 'A lista podia mostrar só hunts bem abaixo do nível do seu pokémon, como a de Caterpie. Agora ela procura até completar as 10 melhores. E, se as poções não derem para muito tempo, ela confere quais hunts ele aguenta sem poção e mostra as melhores entre elas. Com mais poções na mochila, a lista ainda melhora.', raca: 'ELECTRIC', pokemon: 25}
   ]},
