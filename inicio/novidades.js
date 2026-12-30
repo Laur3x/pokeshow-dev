@@ -5,6 +5,9 @@
    raca: cenário do fundo (FIRE, WATER, GRASS, ELECTRIC...). pokemon: número na Pokedex.
    Só entra o que já funciona para os jogadores. Nada do site de teste nem de projetos futuros. */
 window.ATUALIZACOES = [
+  {id: '2026-12-30.aoe5', data: '2026-12-30', itens: [
+    {icone: 'alvo', titulo: 'O golpe em área só puxa quem ele acerta', texto: 'Com o AoE ou o AoE2, só os selvagens atingidos pelo golpe correm até o seu pokémon. O alcance do AoE agora é o círculo que você vê na tela, e quem está fora dele não é mais puxado. Em troca, os selvagens aparecem em grupos maiores para quem usa golpe em área, e assim cada golpe continua pegando vários de uma vez.', raca: 'FIGHTING', pokemon: 66}
+  ]},
   {id: '2026-12-30.boss4', data: '2026-12-30', itens: [
     {icone: 'trofeu', titulo: 'Os bosses chegaram', texto: 'São 27 lendários, três em cada região, de Kanto a Paldea. Abra o botão Bosses, no topo da hunt, e desafie um deles em uma arena só sua. Kanto abre no nível 300 do treinador.', raca: 'WATER', pokemon: 382},
     {icone: 'novo', titulo: 'Boss Token: a sua entrada', texto: 'Cada luta gasta 1 Boss Token. Ele cai em qualquer hunt: em média, 1 a cada 10.000 selvagens derrotados. Na Outland a chance dobra, 1 a cada 5.000. Se o boss vencer, o token não volta, mas ninguém perde XP.', raca: 'GROUND', pokemon: 383},
