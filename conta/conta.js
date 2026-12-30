@@ -150,7 +150,7 @@ async function carregar() {
     get recursos() { return L.recursos; },
     carregar() { if (L.J) { L.pend.push(L.J.fechar()); L.cena = L.J.cena(); L.S = L.J.S; L.J = null; } return L.S; },
     guardar() { if (Date.now() - L.ultimo > CADA) enviar(); },
-    criar(cat, S, emit) { L.J = new window.Partida(cat, S, emit, L.cena); return L.J; },
+    criar(cat, S, emit) { L.J = new window.Partida(cat, S, o => { emit?.(o); if (o.k === 'bola' && o.ok) pressa(); }, L.cena); return L.J; },
     async novo(cat, n) { poe(await chamar({op: 'novo', n})); return L.S; }
   });
 }
@@ -176,6 +176,12 @@ async function renovar() {
   try { t = +sessionStorage.getItem(K) || 0; } catch (e) { /* sem armazenamento */ }
   if (Date.now() - t > 30000 && await temNova()) { try { sessionStorage.setItem(K, Date.now()); } catch (e) { /* sem armazenamento */ } location.reload(); return; }
   setTimeout(() => { renova = 0; if (!ligado) { if (ses) comConta(); } else carregar().catch(e => e.cod === 'suspensa' ? suspensa(e.message) : renovar()); }, 30000);
+}
+/* capturou: guarda na hora, para o código único chegar em seguida. Capturas coladas vão juntas, com 5 segundos entre um envio e outro. Sem internet, vale o envio de sempre */
+let apressado = 0, ultimaPressa = 0;
+function pressa() {
+  if (apressado) return;
+  apressado = setTimeout(async () => { apressado = 0; ultimaPressa = Date.now(); const L = ligado; if (!L) return; await L.ocupado; if (ligado === L) enviar(); }, Math.max(100, ultimaPressa + 5000 - Date.now()));
 }
 /* manda ao servidor o que foi jogado; um pedido por vez */
 function enviar(fim) {
