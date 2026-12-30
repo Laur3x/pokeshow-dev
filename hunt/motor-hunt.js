@@ -50,17 +50,15 @@ ITENS.aoe = {nome: 'Disco AoE', preco: 5e7, tipo: 'disco'}; ITENS.aoefrag = {nom
 const MEGA = {chance: AOE.chance, pecas: 5, voltar: 1e9}, km = (n, sh) => (sh ? 'megash:' : 'mega:') + n, kf = sh => sh ? 'megafragsh' : 'megafrag';
 ITENS.megafrag = {nome: 'Fragmento de Mega Stone', tipo: 'peca'}; ITENS.megafragsh = {nome: 'Fragmento de Mega Shiny Stone', tipo: 'peca'};   // sem preço: não se compra
 /* Bosses (Wiki, "Bosses"): três por região, sempre no nível dela. A entrada gasta 1 Boss Token, que cai na Outland (1 em 10.000, a chance da Wiki para a Outland 1, a única que existe aqui) e não volta na derrota nem na desistência.
-   Cada boss da trinca dá um dos três prêmios, e eles andam um boss por dia às 18:00 de Brasília. A chance é a de Kanto vezes a posição da região (Johto x2, Hoenn x3...), igual à tabela da Wiki. Bônus de loot não vale aqui.
+   Cada boss tem um prêmio fixo, e os três da região cobrem juntos todos os prêmios: aqui não há o rodízio diário do PokeIdle (pedido do dono do projeto, 30/12/2026). A chance é a de Kanto vezes a posição da região (Johto x2, Hoenn x3...), igual à tabela da Wiki. Bônus de loot não vale aqui.
    A penalidade de equipe multiplica o dano que o boss causa: 3 ^ (5 - soma de mín(1, nível do pokémon / nível do boss)).
    Medido em vídeo de uma luta com o Kyogre no jogo original (30/12/2026), porque a Wiki não traz: vida de 825.240 (17,06 vezes a de um Kyogre selvagem de IV 15), XP de 0,84 selvagem do mesmo nível, 1 boss point por vitória, um golpe forte a cada 15 s e um mais fraco a cada 10 s, com 1,4 s entre os dois. A força de cada golpe foi estimada pelo dano. Os outros bosses seguem a mesma proporção. */
-const BOSS = {chance: .0001, giro: 21 * 36e5, dia: 20814, espera: 5000, iv: 15, vida: 17.0645, xp: .84, ritmo: 1400, golpes: [{nome: 'Golpe forte', poder: 950, rec: 15000}, {nome: 'Golpe rápido', poder: 600, rec: 10000}]};
+const BOSS = {chance: .0001, espera: 5000, iv: 15, vida: 17.0645, xp: .84, ritmo: 1400, golpes: [{nome: 'Golpe forte', poder: 950, rec: 15000}, {nome: 'Golpe rápido', poder: 600, rec: 10000}]};
 const TRIOS = [['Kanto', 300, 'Aves Lendárias', [144, 146, 145]], ['Johto', 650, 'Bestas Lendárias', [245, 244, 243]], ['Hoenn', 3100, 'Trio Climático', [383, 382, 384]], ['Sinnoh', 9750, 'Trio da Criação', [483, 484, 487]], ['Unova', 22700, 'Trio Tao', [643, 644, 646]], ['Kalos', 44050, 'Trio da Aura', [716, 717, 718]], ['Alola', 75900, 'Trio da Luz', [791, 792, 800]], ['Galar', 120350, 'Trio do Combate', [8888, 8889, 890]], ['Paldea', 179500, 'Trio da Lealdade', [1014, 1015, 1016]]];
 const BOSSES = Object.fromEntries(TRIOS.flatMap(([regiao, nv, trio, l], r) => l.map((n, i) => [n, {n, regiao, nv, trio, r: r + 1, i}])));
 const PREMIOS = [{id: 'mega', nome: 'Fragmentos de Mega Stone', l: [['megafrag', .0065], ['megafragsh', .005]]}, {id: 'ticket', nome: 'Tickets', l: [['mystic', .000005], ['safari', .005]]}, {id: 'tm', nome: 'Fragmentos de Z-Move e AoE', l: [['zfrag', .005], ['aoefrag', .005]]}];
 ITENS.bosspt = {nome: 'Boss Point', tipo: 'pontos'}; ITENS.token = {nome: 'Boss Token', tipo: 'entrada'}; ITENS.zfrag = {nome: 'Fragmento de Z-Move', tipo: 'peca'}; ITENS.safari = {nome: 'Safari Ticket', tipo: 'entrada'}; ITENS.mystic = {nome: 'Mystic Ticket', tipo: 'entrada'};   // sem preço: não se compra nem se vende
-/* dia da rotação de um instante (ms): vira às 21:00 de Greenwich, 18:00 de Brasília */
-const diaBoss = t => Math.floor((t - BOSS.giro) / 864e5);
-const premioBoss = (n, dia) => { const b = BOSSES[n], p = PREMIOS[(((b.i - (dia - BOSS.dia)) % 3) + 3) % 3]; return {id: p.id, nome: p.nome, l: p.l.map(([k, c]) => [k, c * b.r])}; };
+const premioBoss = n => { const b = BOSSES[n], p = PREMIOS[(b.r === 1 ? [2, 0, 1] : [0, 1, 2])[b.i]]; return {id: p.id, nome: p.nome, l: p.l.map(([k, c]) => [k, c * b.r])}; };   // Kanto: Articuno Z-Move e AoE, Moltres Mega, Zapdos tickets; as outras seguem a tabela da Wiki
 const penalidade = (time, nv) => 3 ** Math.max(0, 5 - time.reduce((a, p) => a + Math.min(1, nivel(p.xp) / nv), 0));
 /* VIP: comprado com ouro do jogo (pedido do dono do projeto, 29/12/2026). dias: preço. XP do treinador e dos pokémons x1,5, multiplicando com o bônus do servidor, como na Wiki.
    S.vip é o instante, em ms, em que ele acaba, no relógio da Partida (Jogo.relogio), que vem do servidor: página e servidor chegam ao mesmo resultado. Comprar com o VIP valendo soma os dias. */
@@ -284,7 +282,7 @@ class Jogo {
   vencerBoss() {
     const S = this.S, r = this.rnd, n = this.boss.n, p = this.p, xp = arred(xpSelvagem(this.h.nv) * BOSS.xp * this.vezesXp), loot = []; p.ab++; S.itens.bosspt = (S.itens.bosspt || 0) + 1; (S.dex[n] ??= [0, 0])[0]++;
     if (p.ini && p.ab === AOE.abates) this.emit({k: 'aoe2', p}); if (p.ini && !p.z && p.ab === ZMOVE.abates) this.emit({k: 'zinicial', p});
-    for (const [k, c] of premioBoss(n, diaBoss(this.relogio)).l) if (r() < c) { S.itens[k] = (S.itens[k] || 0) + 1; loot.push(k); }
+    for (const [k, c] of premioBoss(n).l) if (r() < c) { S.itens[k] = (S.itens[k] || 0) + 1; loot.push(k); }
     if (r() < CASAS.lendaria.boss) { loot.push(kc('lendaria')); this.emit({k: 'casaCaiu', r: 'lendaria', em: this.w[0]}); this.ganharCasa('lendaria'); }
     S.sessao.xpT += xp; S.sessao.xpP += xp; this.darXp(p, xp); this.fimBoss('venceu', xp, loot);
   }
@@ -527,5 +525,5 @@ function medidor(cat, S, n, min, comItens, bici) {   // comItens: gasta as poç�
   };
 }
 function estimar(...a) { const m = medidor(...a); return m && m(1e9); }
-raiz.HuntMotor = {SUPOSTO, BICICLETAS, kb, CASAS, JUNTA, kc, LARG, ALT, VEZES, MAPA, DT, CORPO, INICIAIS, INICIAL, REGIOES, ITENS, PEDRA, PRECO_PEDRA, REVENDA, VENDE, TIME, xpTotal, nivel, xpSelvagem, ouroSelvagem, catalogo, novo, limpar, sessao, terreno, Jogo, estimar, medidor, RENDER, efic, preco, doTipo, nota, custoRefino, PASTAS, AOE, areaDe, ZMOVE, zDe, racasZ, VIP, MEGA, km, kf, BOSS, BOSSES, TRIOS, PREMIOS, diaBoss, premioBoss, penalidade};
+raiz.HuntMotor = {SUPOSTO, BICICLETAS, kb, CASAS, JUNTA, kc, LARG, ALT, VEZES, MAPA, DT, CORPO, INICIAIS, INICIAL, REGIOES, ITENS, PEDRA, PRECO_PEDRA, REVENDA, VENDE, TIME, xpTotal, nivel, xpSelvagem, ouroSelvagem, catalogo, novo, limpar, sessao, terreno, Jogo, estimar, medidor, RENDER, efic, preco, doTipo, nota, custoRefino, PASTAS, AOE, areaDe, ZMOVE, zDe, racasZ, VIP, MEGA, km, kf, BOSS, BOSSES, TRIOS, PREMIOS, premioBoss, penalidade};
 })(typeof window === 'undefined' ? globalThis : window);
