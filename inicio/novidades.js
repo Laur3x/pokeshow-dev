@@ -19,8 +19,8 @@ window.ATUALIZACOES = [
     {icone: 'nota', titulo: 'E os shinys?', texto: 'Pokémon shiny usa outra pedra, a Shiny Mega Stone, que virá só dos bosses. Como os bosses ainda não existem no jogo, por enquanto só os pokémons comuns megaevoluem.', raca: 'GHOST', pokemon: 3094},
     {icone: 'passo', titulo: 'Como megaevoluir', texto: 'Com a pedra pronta, abra a ficha do pokémon, na aba Evoluções, e toque em Megaevoluir. Ele vai para a Coleção, para não ser vendido sem querer. Mudou de ideia? Dá para voltar à forma normal por 1 bilhão de ouro, mas a pedra gasta não volta.', raca: 'DRAGON', pokemon: 3445}
   ]},
-  {id: '2026-12-29.30', data: '2026-12-29', itens: [
-    {icone: 'lupa', titulo: 'As Megas apareceram na ficha', texto: 'A aba Evoluções da ficha agora mostra também a forma Mega de quem tem uma. Toque nela e veja como ficariam os atributos, a vida e a nota do seu pokémon. Por enquanto é só para consultar: ainda não dá para megaevoluir.', raca: 'GHOST', pokemon: 94}
+  {id: '2026-12-29.30', data: '2026-12-30', itens: [
+    {icone: 'lupa', titulo: 'As Megas apareceram na ficha', texto: 'A aba Evoluções da ficha agora mostra também a forma Mega de quem tem uma. Toque nela e veja como ficariam os atributos, a vida e a nota do seu pokémon.', raca: 'GHOST', pokemon: 94}
   ]},
   {id: '2026-12-29.29', data: '2026-12-29', itens: [
     {icone: 'nota', titulo: 'Ficha do pokémon mais completa', texto: 'Abra a ficha de um pokémon seu e veja, na aba Status e refino, quanto ele tem agora em cada atributo, com o IV ao lado. Dá para trocar entre Hunt e PvP. Logo abaixo ficam a base da espécie, o seu refino e o peso de cada atributo na nota. Números e barras usam a cor da nota dele.', raca: 'ELECTRIC', pokemon: 466},
