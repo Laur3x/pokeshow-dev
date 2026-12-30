@@ -25,7 +25,7 @@ async function perguntar() { if (!dentro() || document.hidden) return; const que
 /* ---------- Janela ---------- */
 (window.JANELAS ??= []).push({id: 'amigos', titulo: 'Amigos', nome: 'a lista de amigos',
   abrir(e) {
-    el = e; el.classList.add('am-w'); el.innerHTML = '<aside class="am-e"></aside><section class="am-d" aria-live="off"></section>'; esq = el.firstChild; dir = el.lastChild;
+    el = e; el.classList.add('am-w'); el.innerHTML = '<aside class="am-e"></aside><button type="button" class="b off cel-so am-vo" data-volta>Voltar à lista</button><section class="am-d" aria-live="off"></section>'; esq = el.firstChild; dir = el.lastChild;
     el.addEventListener('click', clique); el.addEventListener('submit', envia);
     el.addEventListener('input', ev => { const t = ev.target; if (t.name === 'filtro') { filtro = t.value; pintaLista(); } else if (t.name === 'msg') { rascunho[com] = t.value; } else if (t.name === 'sai') { t.checked ? marcados.add(t.value) : marcados.delete(t.value); contaSai(); } });
   },
@@ -56,6 +56,7 @@ const aviso = (t, bom) => { const p = dir.querySelector('.am-av2'); if (p) { p.t
 function linha(x, botoes) { return `<li>${x.xp != null ? avatar(x) : ''}<span><strong>${nome(x)}</strong>${x.xp != null ? `<small>Nv ${nf(nivel(x.xp))}</small>` : ''}</span><span class="am-bs">${botoes}</span></li>`; }
 const bt = (k, n, t, c) => `<button class="b ${c || 'off'}" data-${k}="${esc(n)}">${t}</button>`;
 function pintaDir() {
+  el.classList.toggle('am-ve', !!tela);   // no celular cabe um lado por vez: a lista ou o que foi aberto
   if (tela === 'conversa') return pintaConversa();
   if (tela === 'pedido') { const x = D?.recebidos.find(r => r.nick === com); if (!x) { tela = ''; return pintaDir(); }
     dir.innerHTML = `<div class="am-p">${avatar(x, 64)}<h3>${nome(x)}</h3><p>Nível de treinador ${nf(nivel(x.xp))}</p><p>quer entrar na sua lista de amigos${x.dias ? `, desde ${x.dias > 1 ? `${x.dias} dias` : 'ontem'}` : ''}.</p>${x.recado ? `<blockquote>${esc(x.recado)}</blockquote>` : ''}<div class="am-bs">${bt('sim', x.nick, 'Aceitar', 'ouro')}${bt('nao', x.nick, 'Recusar')}${bt('pf', x.nick, 'Ver perfil')}</div><p class="am-m">Aceitando, vocês veem quando o outro está online e podem trocar mensagens.</p><div class="am-bs">${x.recado ? `<button class="am-tx" data-den="">Denunciar o recado</button>` : ''}<button class="am-tx" data-blo="${esc(x.nick)}">Bloquear</button></div>${AVISO}</div>`; return; }
@@ -105,7 +106,8 @@ const certeza = (b, t) => { if (b.dataset.certeza) return true; b.dataset.certez
 async function faz(b, f, a, depois) { if (b.disabled) return; b.disabled = true; aviso(''); try { const r = await rpc(f, a); await depois?.(r); } catch (e) { aviso(erroDe(e)); } if (b.isConnected) b.disabled = false; }
 function clique(ev) {
   const b = ev.target.closest('button'); if (!b) return; const D_ = b.dataset;
-  if (D_.ab) { aba = D_.ab; pintaEsq(); } else if ('ler' in D_) { erro = ''; pintaLista(); ler(); }
+  if ('volta' in D_) { tela = com = ''; pintaLista(); pintaDir(); }
+  else if (D_.ab) { aba = D_.ab; pintaEsq(); } else if ('ler' in D_) { erro = ''; pintaLista(); ler(); }
   else if (D_.t) { tela = D_.t; com = ''; if (tela === 'remover') marcados.clear(); if (tela === 'adicionar') { achados = null; termo = ''; } pintaLista(); pintaDir(); dir.querySelector('[name=q]')?.focus(); }
   else if (D_.con) abreConversa(D_.con); else if (D_.ped) { tela = 'pedido'; com = D_.ped; pintaLista(); pintaDir(); }
   else if (D_.pf) window.Social?.perfil?.(D_.pf); else if (D_.add) adicionar(D_.add); else if (D_.blo) bloquear(D_.blo);
