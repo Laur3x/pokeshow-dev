@@ -52,8 +52,9 @@ ITENS.megafrag = {nome: 'Fragmento de Mega Stone', tipo: 'peca'}; ITENS.megafrag
 /* Bosses (Wiki, "Bosses"): três por região, sempre no nível dela. A entrada gasta 1 Boss Token, que cai na Outland (1 em 10.000, a chance da Wiki para a Outland 1, a única que existe aqui) e não volta na derrota nem na desistência.
    Cada boss tem um prêmio fixo, e os três da região cobrem juntos todos os prêmios: aqui não há o rodízio diário do PokeIdle (pedido do dono do projeto, 30/12/2026). A chance é a de Kanto vezes a posição da região (Johto x2, Hoenn x3...), igual à tabela da Wiki. Bônus de loot não vale aqui.
    A penalidade de equipe multiplica o dano que o boss causa: 3 ^ (5 - soma de mín(1, nível do pokémon / nível do boss)).
-   Medido em vídeo de uma luta com o Kyogre no jogo original (30/12/2026), porque a Wiki não traz: vida de 825.240 (17,06 vezes a de um Kyogre selvagem de IV 15), XP de 0,84 selvagem do mesmo nível, 1 boss point por vitória, um golpe forte a cada 15 s e um mais fraco a cada 10 s, com 1,4 s entre os dois. A força de cada golpe foi estimada pelo dano. Os outros bosses seguem a mesma proporção. */
-const BOSS = {chance: .0001, espera: 5000, iv: 15, vida: 17.0645, xp: .84, ritmo: 1400, golpes: [{nome: 'Golpe forte', poder: 950, rec: 15000}, {nome: 'Golpe rápido', poder: 600, rec: 10000}]};
+   Medido em vídeo de uma luta com o Kyogre no jogo original (30/12/2026), porque a Wiki não traz: vida de 825.240 (17,06 vezes a de um Kyogre selvagem de IV 15), XP de 0,84 selvagem do mesmo nível, 1 boss point por vitória, um golpe forte a cada 15 s e um mais fraco a cada 10 s, com 1,4 s entre os dois. A força de cada golpe foi estimada pelo dano. Os outros bosses seguem a mesma proporção.
+   dificuldade: multiplica a vida e a força dos golpes de todos (2 a pedido do dono do projeto, 30/12/2026). XP e prêmios não mudam. */
+const BOSS = {chance: .0001, espera: 5000, iv: 15, dificuldade: 2, vida: 17.0645, xp: .84, ritmo: 1400, golpes: [{nome: 'Golpe forte', poder: 950, rec: 15000}, {nome: 'Golpe rápido', poder: 600, rec: 10000}]};
 const TRIOS = [['Kanto', 300, 'Aves Lendárias', [144, 146, 145]], ['Johto', 650, 'Bestas Lendárias', [245, 244, 243]], ['Hoenn', 3100, 'Trio Climático', [383, 382, 384]], ['Sinnoh', 9750, 'Trio da Criação', [483, 484, 487]], ['Unova', 22700, 'Trio Tao', [643, 644, 646]], ['Kalos', 44050, 'Trio da Aura', [716, 717, 718]], ['Alola', 75900, 'Trio da Luz', [791, 792, 800]], ['Galar', 120350, 'Trio do Combate', [8888, 8889, 890]], ['Paldea', 179500, 'Trio da Lealdade', [1014, 1015, 1016]]];
 const BOSSES = Object.fromEntries(TRIOS.flatMap(([regiao, nv, trio, l], r) => l.map((n, i) => [n, {n, regiao, nv, trio, r: r + 1, i}])));
 const PREMIOS = [{id: 'mega', nome: 'Fragmentos de Mega Stone', l: [['megafrag', .0065], ['megafragsh', .005]]}, {id: 'ticket', nome: 'Tickets', l: [['mystic', .000005], ['safari', .005]]}, {id: 'tm', nome: 'Fragmentos de Z-Move e AoE', l: [['zfrag', .005], ['aoefrag', .005]]}];
@@ -269,7 +270,7 @@ class Jogo {
     if (this.serie && this.serie.n !== n) this.pararSerie(); if (S.hunt) this.sair(true, true); if (--S.itens.token <= 0) delete S.itens.token; this.lutarBoss(n); return '';
   }
   lutarBoss(n) {
-    const b = BOSSES[n], V = BOSS, X = LARG / 2 | 0, Y = ALT / 2 | 0; this.arena(n); const s = M.stats(this.h.e, {iv: Array(6).fill(V.iv), ref: null, q: 1, pot: 1, semLenda: true}, b.nv), max = M.hpCombate(s[0]) * V.vida;   // sem o x4 dos lendários, como na Wiki
+    const b = BOSSES[n], V = BOSS, X = LARG / 2 | 0, Y = ALT / 2 | 0; this.arena(n); const s = M.stats(this.h.e, {iv: Array(6).fill(V.iv), ref: null, q: 1, pot: 1, semLenda: true}, b.nv), max = M.hpCombate(s[0]) * V.vida * V.dificuldade;   // sem o x4 dos lendários, como na Wiki
     this.boss = {n, t: 0}; this.centro = 0; this.corpos = []; this.alvo = null; this.irPara = 0; this.semDano = 1e9; this.w = [{id: 'boss', boss: true, s, max, hp: max, iv: V.iv, des: 1, x: X, y: Y - 2, cx: X, cy: Y - 2, anda: 0, pausa: V.ritmo, basico: 0, cd: {}, passeio: 1e9}];
     this.eu = {x: X, y: Y + 5, anda: 0, pausa: 0, basico: 0, folga: 0, passos: 9}; this.tr = {x: X - 1, y: Y + 6, anda: 0}; this.rastro = []; this.emit({k: 'bossEntrou', n});
   }
@@ -277,7 +278,7 @@ class Jogo {
   /* dos golpes prontos, o que mais machuca quem está em campo. Imune aos dois: não causa dano. Sem o x1,8 do selvagem */
   ataqueBoss(w, p, e, st) {
     let m = null; const nv = this.h.nv; for (const g of this.golpesBoss(this.h.e)) { const ef = efic(g.tipo, e.tipos); if (!ef || w.cd[g.nome] > 0) continue; const v = (((2 * nv / 5 + 2) * g.poder * Math.max(1, w.s[g.fis ? 1 : 3]) / Math.max(1, st.s[g.fis ? 2 : 4])) / 50 + 2) * 1.5 * ef; if (!m || v > m.v) m = {...g, v, ef}; }
-    if (!m) return; w.pausa = BOSS.ritmo; w.cd[m.nome] = m.rec; const v = Math.max(1, arred(m.v * penalidade(this.S.time, nv) * (.85 + this.rnd() * .15))); p.hp = Math.max(0, p.hp - v); this.semDano = 0; this.emit({k: 'golpe', de: w, em: this.eu, g: m, v, meu: false, hp: p.hp}); if (!p.hp) this.desmaiar(p);
+    if (!m) return; w.pausa = BOSS.ritmo; w.cd[m.nome] = m.rec; const v = Math.max(1, arred(m.v * BOSS.dificuldade * penalidade(this.S.time, nv) * (.85 + this.rnd() * .15))); p.hp = Math.max(0, p.hp - v); this.semDano = 0; this.emit({k: 'golpe', de: w, em: this.eu, g: m, v, meu: false, hp: p.hp}); if (!p.hp) this.desmaiar(p);
   }
   vencerBoss() {
     const S = this.S, r = this.rnd, n = this.boss.n, p = this.p, xp = arred(xpSelvagem(this.h.nv) * BOSS.xp * this.vezesXp), loot = []; p.ab++; S.itens.bosspt = (S.itens.bosspt || 0) + 1; (S.dex[n] ??= [0, 0])[0]++;
