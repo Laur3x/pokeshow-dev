@@ -3,7 +3,7 @@
 (function () {
 'use strict';
 const CFG = window.POKESHOW, alvo = document.getElementById('conta-botao'); if (!CFG || !CFG.supabaseUrl || !window.supabase || !alvo) return;
-const DOC = '2026-12-29.5', CADA = 120000, MAX = 24000, base = location.origin + location.pathname, URLB = CFG.supabaseUrl;
+const DOC = '2026-12-30.1', CADA = 120000, MAX = 24000, base = location.origin + location.pathname, URLB = CFG.supabaseUrl;
 const sb = window.supabase.createClient(URLB, CFG.supabaseChavePublicavel, {auth: {flowType: 'pkce'}});
 const motor = ['pvp/motor.js', 'hunt/motor-hunt.js', 'conta/partida.js'].map(f => (document.querySelector(`script[src^="${f}"]`)?.src.split('?v=')[1]) || '').join('-');
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), PROV = {discord: 'Discord', google: 'Google'};
@@ -183,7 +183,7 @@ function enviar(fim) {
   L.ultimo = Date.now(); if (L.J.gravados || !L.pend.length) L.pend.push(L.J.fechar());
   const vai = leva(L.pend, 0), n = L.indo = vai.length;
   return L.ocupado = chamar({op: 'jogar', versao: L.versao, aba: L.aba, trechos: vai}, fim).then(async r => {
-    L.versao = r.versao; if (r.bonus) { if (L.J) L.J.bonus = r.bonus; else if (L.cena) L.cena.bonus = r.bonus; } if (L.J && r.presentes?.length) { L.J.presentes = r.presentes; chegou(r.presentes.map(x => L.J.receber(x.id)).reduce((a, v) => a + v, 0)); L.ultimo = 0; } L.pend.splice(0, n); sinc.t = Date.now(); mostra(''); if (r.divergiu && ligado === L) await carregar(); else if (L.pend.length) L.ultimo = 0;
+    L.versao = r.versao; if (r.codigos) { const s = L.J ? L.J.S : L.S; if (s) for (const p of [...s.time, ...s.depot]) if (r.codigos[p.id]) p.cod = r.codigos[p.id]; } if (r.bonus) { if (L.J) L.J.bonus = r.bonus; else if (L.cena) L.cena.bonus = r.bonus; } if (L.J && r.presentes?.length) { L.J.presentes = r.presentes; chegou(r.presentes.map(x => L.J.receber(x.id)).reduce((a, v) => a + v, 0)); L.ultimo = 0; } L.pend.splice(0, n); sinc.t = Date.now(); mostra(''); if (r.divergiu && ligado === L) await carregar(); else if (L.pend.length) L.ultimo = 0;
     if (r.velha && ligado === L) { avisarNova(true); if (r.velha.resta < 600000 && !L.pend.length) atualizar(); }   // no fim do prazo troca sozinha, logo depois de guardar
   }).catch(async e => {
     if (ligado !== L) return; if (e.cod === 'suspensa') suspensa(e.message); else if (e.cod === 'outra_aba') parar('Sua conta foi aberta em outra aba ou aparelho.'); else if (e.cod === 'pagina_velha') renovar();

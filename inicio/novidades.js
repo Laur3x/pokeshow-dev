@@ -5,6 +5,9 @@
    raca: cenário do fundo (FIRE, WATER, GRASS, ELECTRIC...). pokemon: número na Pokedex.
    Só entra o que já funciona para os jogadores. Nada do site de teste nem de projetos futuros. */
 window.ATUALIZACOES = [
+  {id: '2026-12-30.3', data: '2026-12-30', itens: [
+    {icone: 'lupa', titulo: 'Cada pokémon agora tem um código só dele', texto: 'Abra a ficha e veja o código único do seu pokémon. Na aba Status e refino, a parte Identidade conta quando e em qual hunt ele foi capturado e quando evoluiu. Os que você já tinha também ganharam código, só que sem o local da captura, que antes não era anotado.', raca: 'PSYCHIC', pokemon: 137}
+  ]},
   {id: '2026-12-30.2', data: '2026-12-30', itens: [
     {icone: 'raio', titulo: 'Os golpes do seu pokémon na ficha', texto: 'A ficha ganhou a aba Golpes. Ela mostra cada golpe dele, com a raça, o poder, se é físico ou especial, o tempo de recarga e o nível em que libera. O AoE e o Z-move agora também ficam nessa aba.', raca: 'ELECTRIC', pokemon: 135}
   ]},
