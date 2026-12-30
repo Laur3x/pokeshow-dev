@@ -49,12 +49,12 @@ ITENS.aoe = {nome: 'Disco AoE', preco: 5e7, tipo: 'disco'}; ITENS.aoefrag = {nom
    As pedras prontas ficam em S.itens['mega:<n>'] e S.itens['megash:<n>'], com o número da forma Mega. */
 const MEGA = {chance: AOE.chance, pecas: 5, voltar: 1e9}, km = (n, sh) => (sh ? 'megash:' : 'mega:') + n, kf = sh => sh ? 'megafragsh' : 'megafrag';
 ITENS.megafrag = {nome: 'Fragmento de Mega Stone', tipo: 'peca'}; ITENS.megafragsh = {nome: 'Fragmento de Mega Shiny Stone', tipo: 'peca'};   // sem preço: não se compra
-/* Bosses (Wiki, "Bosses"): três por região, sempre no nível dela. A entrada gasta 1 Boss Token, que cai na Outland (1 em 10.000, a chance da Wiki para a Outland 1, a única que existe aqui) e não volta na derrota nem na desistência.
+/* Bosses (Wiki, "Bosses"): três por região, sempre no nível dela. A entrada gasta 1 Boss Token, que cai em toda hunt (1 em 5.000 na Outland e 1 em 10.000 nas outras: escolha do dono do projeto, 30/12/2026, no lugar da Wiki) e não volta na derrota nem na desistência.
    Cada boss tem um prêmio fixo, e os três da região cobrem juntos todos os prêmios: aqui não há o rodízio diário do PokeIdle (pedido do dono do projeto, 30/12/2026). A chance é a de Kanto vezes a posição da região (Johto x2, Hoenn x3...), igual à tabela da Wiki. Bônus de loot não vale aqui.
    A penalidade de equipe multiplica o dano que o boss causa: 3 ^ (5 - soma de mín(1, nível do pokémon / nível do boss)).
    Medido em vídeo de uma luta com o Kyogre no jogo original (30/12/2026), porque a Wiki não traz: vida de 825.240 (17,06 vezes a de um Kyogre selvagem de IV 15), XP de 0,84 selvagem do mesmo nível, 1 boss point por vitória, um golpe forte a cada 15 s e um mais fraco a cada 10 s, com 1,4 s entre os dois. A força de cada golpe foi estimada pelo dano. Os outros bosses seguem a mesma proporção.
    dificuldade: multiplica a vida e a força dos golpes de todos (2 a pedido do dono do projeto, 30/12/2026). XP e prêmios não mudam. */
-const BOSS = {chance: .0001, espera: 5000, iv: 15, dificuldade: 2, vida: 17.0645, xp: .84, ritmo: 1400, golpes: [{nome: 'Golpe forte', poder: 950, rec: 15000}, {nome: 'Golpe rápido', poder: 600, rec: 10000}]};
+const BOSS = {chance: .0001, outland: .0002, espera: 5000, iv: 15, dificuldade: 2, vida: 17.0645, xp: .84, ritmo: 1400, golpes: [{nome: 'Golpe forte', poder: 950, rec: 15000}, {nome: 'Golpe rápido', poder: 600, rec: 10000}]};
 const TRIOS = [['Kanto', 300, 'Aves Lendárias', [144, 146, 145]], ['Johto', 650, 'Bestas Lendárias', [245, 244, 243]], ['Hoenn', 3100, 'Trio Climático', [383, 382, 384]], ['Sinnoh', 9750, 'Trio da Criação', [483, 484, 487]], ['Unova', 22700, 'Trio Tao', [643, 644, 646]], ['Kalos', 44050, 'Trio da Aura', [716, 717, 718]], ['Alola', 75900, 'Trio da Luz', [791, 792, 800]], ['Galar', 120350, 'Trio do Combate', [8888, 8889, 890]], ['Paldea', 179500, 'Trio da Lealdade', [1014, 1015, 1016]]];
 const BOSSES = Object.fromEntries(TRIOS.flatMap(([regiao, nv, trio, l], r) => l.map((n, i) => [n, {n, regiao, nv, trio, r: r + 1, i}])));
 const PREMIOS = [{id: 'mega', nome: 'Fragmentos de Mega Stone', l: [['megafrag', .0065], ['megafragsh', .005]]}, {id: 'ticket', nome: 'Tickets', l: [['mystic', .000005], ['safari', .005]]}, {id: 'tm', nome: 'Fragmentos de Z-Move e AoE', l: [['zfrag', .005], ['aoefrag', .005]]}];
@@ -265,7 +265,7 @@ class Jogo {
     this.h = {n, nv: b.nv, regiao: b.regiao, e: this.cat.por[n], boss: true}; this.ter = {obst, lagos: [], chao, pode: (x, y) => chao[y * LARG + x] === 1};
   }
   entrarBoss(n) {
-    const S = this.S, b = Object.hasOwn(BOSSES, n) && BOSSES[n]; if (!b) return 'Esse boss não existe.'; if (this.boss) return 'Você já está em uma luta de boss.'; if (b.nv > this.nivelT) return `Esse boss pede treinador nível ${b.nv}.`; if (!(S.itens.token > 0)) return 'Falta 1 Boss Token. Ele cai na Outland.';
+    const S = this.S, b = Object.hasOwn(BOSSES, n) && BOSSES[n]; if (!b) return 'Esse boss não existe.'; if (this.boss) return 'Você já está em uma luta de boss.'; if (b.nv > this.nivelT) return `Esse boss pede treinador nível ${b.nv}.`; if (!(S.itens.token > 0)) return 'Falta 1 Boss Token. Ele cai nas hunts, com o dobro da chance na Outland.';
     if (S.hunt && this.desdeEntrada < AREA) return `Espere ${Math.ceil((AREA - this.desdeEntrada) / 1000)} s para trocar de área.`; if (!this.pronto()) return 'Ninguém da equipe está de pé. Cure no Centro Pokémon.';
     if (this.serie && this.serie.n !== n) this.pararSerie(); if (S.hunt) this.sair(true, true); if (--S.itens.token <= 0) delete S.itens.token; this.lutarBoss(n); return '';
   }
@@ -405,7 +405,7 @@ class Jogo {
     const cm = CASAS.mitica; if (h.nv > cm.acima && !(S.itens[kc('mitica')] > 0) && r() < cm.chance) { this.emit({k: 'casaCaiu', r: 'mitica', em: w}); this.ganharCasa('mitica'); }
     if (h.regiao === 'Outland' && r() < AOE.chance) { S.itens.aoefrag = (S.itens.aoefrag || 0) + 1; this.emit({k: 'fragCaiu', em: w, q: S.itens.aoefrag}); }
     if (h.regiao === 'Outland' && r() < MEGA.chance) { S.itens.megafrag = (S.itens.megafrag || 0) + 1; this.emit({k: 'megaFrag', em: w, sh: false, q: S.itens.megafrag}); }
-    if (h.regiao === 'Outland' && r() < BOSS.chance) { S.itens.token = (S.itens.token || 0) + 1; this.emit({k: 'tokenCaiu', em: w, q: S.itens.token}); }
+    if (r() < (h.regiao === 'Outland' ? BOSS.outland : BOSS.chance)) { S.itens.token = (S.itens.token || 0) + 1; this.emit({k: 'tokenCaiu', em: w, q: S.itens.token}); }
     this.darXp(p, xp);
   }
   darXp(p, xp) {                         // treinador, quem lutou, equipe e casas
