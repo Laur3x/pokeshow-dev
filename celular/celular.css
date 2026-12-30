@@ -105,3 +105,6 @@ html.cel.cel-esc body:not(.fora){grid-template-rows:minmax(0,1fr)!important}
 html.cel .hu-ind [title]{pointer-events:auto}
 html.cel #w-dex.cr-on .jb #t-dex{margin-inline-end:auto}html.cel .so-ab .b{flex:1 1 auto;padding:0 3px}html.cel .so-ab{gap:5px}
 html.cel .hu-bo .no{flex-wrap:wrap;justify-content:center;gap:2px 7px}html.cel .hu-bo .no>*{flex:none}html.cel .hu-bo .no>b{font-size:16px}html.cel .hu-bo .no>.hu-ty{flex-wrap:nowrap}
+
+/* conversa de amigos com o celular deitado (mais de 700 px): uma parte por vez também */
+html.cel .jc.am-w{grid-template-columns:minmax(0,1fr)}
