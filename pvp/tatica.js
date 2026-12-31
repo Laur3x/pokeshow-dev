@@ -1,5 +1,5 @@
 /* Arena Tática: a tela da partida. As regras e as contas são de tatica-motor.js; fila, relógio, resultado e treino são da base (vivo.js).
-   A pessoa monta a vez inteira aqui, em um rascunho que ela pode desfazer, e só então manda. Nada nesta tela decide o resultado. */
+   Cada toque é uma ação: andar OU atacar. As ações ficam em um rascunho e, quando acabam, a vez é mandada sozinha. Enquanto sobra ação, dá para desfazer. Nada nesta tela decide o resultado. */
 (function () {
 'use strict';
 if (!window.PvPVivo || !window.TaticaMotor) return;
@@ -7,22 +7,25 @@ const T = window.TaticaMotor, M = window.PvPMotor, R = T.REGRAS, nf = v => Numbe
 const reduz = matchMedia('(prefers-reduced-motion:reduce)'), DEX = () => window.DEX, cor = t => DEX().tipos[t][1];
 const EF = {queima: ['#ea6a2a', 'Queimado: perde vida no começo da vez'], veneno: ['#9447a5', 'Envenenado: perde vida no começo da vez'], semente: ['#55a63f', 'Com semente: a vida dele passa para o outro'], gelo: ['#5cc3d0', 'Congelado: não anda'], raio: ['#e8c022', 'Paralisado: anda 2 casas a menos'], confuso: ['#ee4f86', 'Confuso: causa metade do dano'], medo: ['#7d68b8', 'Com medo: causa 25% menos dano'], quebra: ['#b3371f', 'Defesa quebrada: recebe 25% mais dano']};
 const MOT = {caiu: 'Todos os pokémons de um lado caíram', centro: `${R.META} pontos no centro`, limite: 'Decidido pelos pontos e pela vida que sobrou', ausente: 'Duas vezes seguidas sem jogar', ilegal: 'Jogada inválida', desistiu: 'Desistência'};
-let el = null, P = null, D = null, O = [], usados = new Set(), visto = 0, sel = null, golpe = null, z = false, olha = null, FX = null, ctx = null, C = 40, voo = [], quadro = 0, antes = 0, fila = Promise.resolve(), ocupada = 0, enviado = -1, geracao = 0, corte = 0, linhas = [];
+let el = null, P = null, D = null, O = [], usados = new Set(), visto = 0, sel = null, golpe = null, z = false, olha = null, FX = null, ctx = null, C = 40, voo = [], quadro = 0, antes = 0, fila = Promise.resolve(), ocupada = 0, enviado = -1, geracao = 0, corte = 0, passos = [], mostra = 0, passar = false;
 const $ = q => el.querySelector(q), un = id => el.querySelector(`[data-u="${id}"]`), eu = () => P.lado, nome = u => DEX().por[u.n].nome, U = id => D.U.find(u => u.id === id);
 const vx = x => P.lado ? 7 - x : x, vy = y => P.lado ? 9 - y : y;             // cada um vê o próprio time embaixo
 const minha = () => P.devo && !P.estado.fim && T.vez(P.estado) === eu() && enviado !== P.n && !ocupada, restam = () => T.acoes(P.estado) - O.length;
+const bate = u => T.pode(u, 'a', usados), anda = u => T.pode(u, 'm', usados) && T.destinos(D, u).length > 0, age = u => bate(u) || anda(u);   // o que este pokémon ainda pode fazer nesta vez
 
 /* ---------- Montar ---------- */
 function abrir(alvo, p) {
-  geracao++; el = alvo; el.classList.add('ta'); O = []; usados = new Set(); visto = 0; sel = golpe = olha = null; z = false; voo = []; linhas = []; enviado = -1; ocupada = 0; fila = Promise.resolve(); P = {...p}; D = T.copia(p.estado); const L = p.lado;
-  el.innerHTML = `<div class="ta-g"><div class="ta-t"><div class="ta-pl"></div><div class="ta-pal"><div class="ta-jan"><div class="pv-ar">${window.PvP.chao()}<div class="ta-ch"></div><div class="ta-cs"></div><div class="ta-us"></div><canvas aria-hidden="true"></canvas></div></div></div><p class="ta-av" role="status"></p></div>
+  geracao++; el = alvo; el.classList.add('ta'); O = []; usados = new Set(); visto = 0; sel = golpe = olha = null; z = false; voo = []; passos = []; passar = false; enviado = -1; ocupada = 0; fila = Promise.resolve(); P = {...p}; D = T.copia(p.estado); mostra = T.vez(D);
+  el.innerHTML = `<div class="ta-g"><div class="ta-t"><div class="ta-pl"></div><div class="ta-vz" role="status"></div><div class="ta-pal"><div class="ta-jan"><div class="pv-ar">${window.PvP.chao()}<div class="ta-ch"></div><div class="ta-cs"></div><div class="ta-us"></div><canvas aria-hidden="true"></canvas></div><div class="ta-fl" aria-hidden="true"></div></div></div><p class="ta-av" role="status"></p></div>
     <div class="ta-p"><div class="ta-ac"></div><div class="ta-in"></div><div class="ta-eq" aria-label="Seu time"></div><details class="ta-lg"><summary>O que aconteceu</summary><ol></ol></details></div></div>`;
-  FX = window.PvPEfeitos; ctx = null; medir(); el.addEventListener('click', clique); for (const t of ['pointerdown', 'input', 'change']) el.addEventListener(t, para); addEventListener('resize', medir); chao(); unidades(); pinta(); antes = performance.now(); cancelAnimationFrame(quadro); quadro = requestAnimationFrame(desenha); if (p.novo) recebe(p);
+  FX = window.PvPEfeitos; ctx = null; medir(); el.addEventListener('click', clique); for (const t of ['pointerdown', 'input', 'change']) el.addEventListener(t, para); addEventListener('resize', medir); chao(); unidades(); pinta(); antes = performance.now(); cancelAnimationFrame(quadro); quadro = requestAnimationFrame(desenha); if (!D.fim) anuncia(); if (p.novo) recebe(p);
 }
+/* o aviso grande no meio do tabuleiro quando a vez muda */
+function anuncia() { const f = $('.ta-fl'), m = mostra === eu(), n = T.acoes(P.estado); f.innerHTML = `<b class="${m ? 'ta-a' : 'ta-b'}">${m ? 'Sua vez' : vezDe(mostra)}<small>${m ? n === 1 ? '1 ação' : n + ' ações' : 'Aguarde'}</small></b>`; clearTimeout(anuncia.t); anuncia.t = setTimeout(() => { f.innerHTML = ''; }, m ? 1500 : 1100); }
 const para = ev => ev.stopPropagation();   // o simulador ouve o mesmo elemento de fora
 function fechar() { geracao++; cancelAnimationFrame(quadro); clearTimeout(corte); removeEventListener('resize', medir); if (el) { el.removeEventListener('click', clique); for (const t of ['pointerdown', 'input', 'change']) el.removeEventListener(t, para); el.innerHTML = ''; el.classList.remove('ta'); } el = P = D = null; }
 function medir() {
-  if (!el) return; const t = $('.ta-t'), jan = el.closest('.jc'), alt = innerWidth < 760 ? 1e4 : Math.max(330, (jan?.clientHeight || innerHeight) - 184); C = Math.max(26, Math.min(62, Math.floor(Math.min((t.clientWidth - 8) / 9.2, alt / 10.8))));
+  if (!el) return; const t = $('.ta-t'), jan = el.closest('.jc'), alt = innerWidth < 760 ? 1e4 : Math.max(330, (jan?.clientHeight || innerHeight) - 238); C = Math.max(26, Math.min(62, Math.floor(Math.min((t.clientWidth - 8) / 9.2, alt / 10.8))));
   const a = $('.ta-pal'); a.style.setProperty('--c', C + 'px'); a.style.setProperty('--e', C / 58); const c = $('canvas'), d = Math.min(1.5, devicePixelRatio || 1); c.width = C * 12 * d; c.height = C * 12 * d; ctx = c.getContext('2d'); ctx.setTransform(d, 0, 0, d, 0, 0); FX.preparar(ctx, C);
 }
 const lugar = (x, y) => `--x:${vx(x)};--y:${vy(y)}`, meio = u => [(vx(u.x) + 2.5) * C, (vy(u.y) + 1.5) * C];
@@ -44,28 +47,30 @@ function acerta() { for (const u of D.U) { const d = un(u.id); d.style.setProper
 /* ---------- Desenhar a situação ---------- */
 const bolas = (n, t) => `<span class="ta-bo" role="img" aria-label="${n} de ${t}">${Array.from({length: t}, (_, i) => `<i${i < n ? ' class="c"' : ''}></i>`).join('')}</span>`;
 const barra = u => `<span class="ta-vi"><i style="width:${100 * u.hp / u.max}%"></i></span>`;
+const feito = u => { const a = usados.has(u.id + 'a'), m = usados.has(u.id + 'm'); return a && m ? ', já andou e agiu' : a ? ', já agiu' : m ? ', já andou' : ''; };
 function pinta() {
   if (!el) return; const E = P.estado, m = minha(), l = eu(), s = sel != null ? U(sel) : null, vivosN = k => T.vivos(D, k).length;
-  $('.ta-pl').innerHTML = [l, 1 - l].map((k, i) => `<div class="${i ? 'ta-b' : 'ta-a'}${!E.fim && T.vez(E) === k ? ' vez' : ''}"><b>${esc(P.nicks[k])}</b><span>Centro ${bolas(D.pontos[k], R.META)}</span><small>${vivosN(k)} de pé${D.z[k] ? '<em title="Ainda pode usar a Força Z">Z</em>' : ''}</small></div>`).join('<i>×</i>');
-  el.classList.toggle('minha', m);
+  $('.ta-pl').innerHTML = [l, 1 - l].map((k, i) => `<div class="${i ? 'ta-b' : 'ta-a'}${!E.fim && mostra === k ? ' vez' : ''}"><b>${esc(P.nicks[k])}</b><span>Centro ${bolas(D.pontos[k], R.META)}</span><small>${vivosN(k)} de pé${D.z[k] ? '<em title="Ainda pode usar a Força Z">Z</em>' : ''}</small></div>`).join('<i>×</i>');
+  el.classList.toggle('minha', m); const vou = !E.fim && mostra === l, resta = T.vez(E) === l && enviado !== P.n ? Math.max(0, restam()) : 0; el.classList.toggle('v-eu', vou); el.classList.toggle('v-ele', !E.fim && !vou);
+  $('.ta-vz').innerHTML = E.fim ? '<b>Fim da partida</b>' : vou ? `<b>Sua vez</b><span>${resta ? `${resta === 1 ? 'Falta 1 ação' : `${resta} ações`} ` : 'Encerrando a vez '}${Array.from({length: T.acoes(E)}, (_, i) => `<i${i < resta ? ' class="c"' : ''}></i>`).join('')}</span>` : `<b>${vezDe(1 - l)}</b><span>Aguarde a sua vez</span>`;
   // casas: onde anda, onde alcança o golpe, zona de perigo de quem foi tocado
-  const anda = new Map(), perigo = new Set(); if (m && s && !usados.has(s.id)) for (const c of T.alcanca(base(), T.copia(base()).U.find(u => u.id === s.id))) anda.set(c.x + ',' + c.y, c);
+  const vai = new Map(), perigo = new Set(), at = m && s && restam() > 0 ? s : null, mira = at && golpe != null && bate(at) ? at : null; if (at && anda(at)) for (const c of T.destinos(D, at)) vai.set(c.x + ',' + c.y, c);
   if (olha != null && U(olha)?.hp > 0) { const v = U(olha), al = Math.max(...v.golpes.map((_, g) => T.alcance(v, g))); for (const c of T.alcanca(D, v)) for (let a = -al; a <= al; a++) for (let b = -al; b <= al; b++) if (M.existe(c.x + a, c.y + b)) perigo.add((c.x + a) + ',' + (c.y + b)); }
-  let h = ''; for (let vyy = 0; vyy < 10; vyy++) for (let vxx = 0; vxx < 8; vxx++) if (M.existe(vxx, vyy)) { const x = vx(vxx), y = vy(vyy), k = x + ',' + y, q = T.em(D, x, y), al = s && golpe != null && !usados.has(s.id) && T.casas(s, {x, y}) <= T.alcance(s, golpe);
-    h += `<button class="pv-c${anda.has(k) ? ' an' : ''}${al ? ' al' : ''}${perigo.has(k) ? ' pe' : ''}" data-c="${k}" style="--x:${vxx};--y:${vyy}" aria-label="Coluna ${vxx + 1}, linha ${vyy + 1}${q ? `, ${esc(nome(q))} ${q.lado === l ? 'seu' : 'do adversário'}, ${q.hp} de vida` : ''}${anda.has(k) ? ', pode andar aqui' : ''}"></button>`; }
+  let h = ''; for (let vyy = 0; vyy < 10; vyy++) for (let vxx = 0; vxx < 8; vxx++) if (M.existe(vxx, vyy)) { const x = vx(vxx), y = vy(vyy), k = x + ',' + y, q = T.em(D, x, y), al = mira && T.casas(mira, {x, y}) <= T.alcance(mira, golpe);
+    h += `<button class="pv-c${vai.has(k) ? ' an' : ''}${al ? ' al' : ''}${perigo.has(k) ? ' pe' : ''}" data-c="${k}" style="--x:${vxx};--y:${vyy}" aria-label="Coluna ${vxx + 1}, linha ${vyy + 1}${q ? `, ${esc(nome(q))} ${q.lado === l ? 'seu' : 'do adversário'}, ${q.hp} de vida` : ''}${vai.has(k) ? ', pode andar aqui' : ''}"></button>`; }
   $('.ta-cs').innerHTML = h;
-  for (const u of D.U) { const d = un(u.id), pv = d.querySelector('.ta-pv'); d.classList.toggle('sel', u.id === sel); d.classList.toggle('ol', u.id === olha); d.classList.toggle('pode', m && u.lado === l && u.hp > 0 && !usados.has(u.id) && restam() > 0); d.classList.toggle('ja', u.lado === l && usados.has(u.id));
-    let t = '', cl = ''; if (m && s && golpe != null && !usados.has(s.id) && u.lado !== l && u.hp > 0) { const c = T.casas(s, u) <= T.alcance(s, golpe) ? s : chegar(u); if (c) { const p = T.previsto(D, s, golpe, u, c, z); t = p.nada ? 'Imune' : p.desvia ? 'Desvia' : p.v >= u.hp ? 'Derruba' : '−' + nf(p.v); cl = p.v >= u.hp ? 'k' : p.ef > 1 ? 'f' : p.ef < 1 ? 'r' : ''; } } pv.textContent = t; pv.className = 'ta-pv ' + cl; }
-  $('.ta-eq').innerHTML = D.U.filter(u => u.lado === l).map(u => `<button data-s="${u.id}" ${u.hp > 0 ? '' : 'disabled'} aria-pressed="${u.id === sel}" class="${usados.has(u.id) ? 'ja' : ''}"><span class="mini">${DEX().sprite(DEX().por[u.n], u.shiny)}</span><span><b>${esc(nome(u))}</b>${barra(u)}<small>${u.hp > 0 ? `${nf(u.hp)} de vida` : 'Caiu'}${usados.has(u.id) ? ', já agiu' : ''}</small></span><span class="ta-e2">${bolas(u.en, R.ENERGIA_MAX)}</span></button>`).join('');
+  for (const u of D.U) { const d = un(u.id), pv = d.querySelector('.ta-pv'); d.classList.toggle('sel', u.id === sel); d.classList.toggle('ol', u.id === olha); d.classList.toggle('pode', m && u.lado === l && u.hp > 0 && restam() > 0 && age(u)); d.classList.toggle('ja', u.lado === l && usados.has(u.id + 'a') && usados.has(u.id + 'm')); d.classList.toggle('alvo', !!mira && u.lado !== l && u.hp > 0 && T.casas(mira, u) <= T.alcance(mira, golpe));
+    let t = '', cl = ''; if (mira && u.lado !== l && u.hp > 0 && T.casas(mira, u) <= T.alcance(mira, golpe)) { const p = T.previsto(D, mira, golpe, u, mira, z); t = p.nada ? 'Imune' : p.desvia ? 'Desvia' : p.v >= u.hp ? 'Derruba' : '−' + nf(p.v); cl = p.v >= u.hp ? 'k' : p.ef > 1 ? 'f' : p.ef < 1 ? 'r' : ''; } pv.textContent = t; pv.className = 'ta-pv ' + cl; }
+  $('.ta-eq').innerHTML = D.U.filter(u => u.lado === l).map(u => `<button data-s="${u.id}" ${u.hp > 0 ? '' : 'disabled'} aria-pressed="${u.id === sel}" class="${feito(u) ? 'ja' : ''}"><span class="mini">${DEX().sprite(DEX().por[u.n], u.shiny)}</span><span><b>${esc(nome(u))}</b>${barra(u)}<small>${u.hp > 0 ? `${nf(u.hp)} de vida` : 'Caiu'}${feito(u)}</small></span><span class="ta-e2">${bolas(u.en, R.ENERGIA_MAX)}</span></button>`).join('');
   acoesTela(m, s); info();
-  const av = $('.ta-av'); av.textContent = E.fim ? MOT[E.fim.motivo] || '' : ocupada ? '' : m ? (!restam() ? 'Confira e encerre a vez. Dá para desfazer antes de encerrar.' : s && !usados.has(s.id) ? 'Toque em uma casa azul para andar, ou em um adversário para atacar.' : `Sua vez: escolha um pokémon. ${restam() > 1 ? 'Você tem 2 ações.' : 'Você tem 1 ação.'}`) : enviado === P.n ? 'Enviando a sua jogada…' : `Vez de ${P.nicks[T.vez(E)]}. Toque em um pokémon dele para ver até onde ele alcança.`;
+  $('.ta-av').textContent = E.fim ? MOT[E.fim.motivo] || '' : ocupada ? '' : m ? (!restam() ? 'A jogada não chegou. Toque em Enviar de novo.' : at && olha != null && mira ? `${nome(U(olha))} está longe demais para este golpe. Ande para mais perto primeiro.` : at && usados.has(at.id + 'm') && bate(at) && !perto(at) ? `${nome(at)} não alcança ninguém daqui. Ele pode defender, ou use a ação com outro pokémon.` : at && age(at) ? `${nome(at)}: ${[anda(at) && 'toque em uma casa azul para andar', bate(at) && 'em um adversário marcado para atacar'].filter(Boolean).join(', ou ').replace(/^em um/, 'toque em um')}.` : 'Escolha um dos seus pokémons.') : enviado === P.n ? 'Enviando a sua jogada…' : 'Toque em um pokémon do adversário para ver até onde ele alcança.';
 }
 function acoesTela(m, s) {
   const a = $('.ta-ac'); if (!m) { a.innerHTML = ''; return; }
-  const u = s && !usados.has(s.id) && restam() > 0 ? s : null;
+  const u = s && restam() > 0 && bate(s) ? s : null;
   a.innerHTML = `${u ? `<div class="ta-go">${u.golpes.map((g, i) => { const c = R.CLASSES[g.c], falta = u.en < c.custo; return `<button data-g="${i}" aria-pressed="${golpe === i}" ${falta ? 'disabled' : ''} style="--k:${cor(g.tipo)}"><b>${esc(g.nome)}</b><span>${DEX().etiqueta(g.tipo)}<small>${c.nome}, alcance ${T.alcance(u, i)}</small></span><small>${c.custo ? `${falta ? 'Falta energia: ' : 'Gasta '}${c.custo}` : 'De graça'}</small></button>`; }).join('')}</div>
-    <div class="ta-bs"><button class="b off" data-def title="Recebe metade do dano até a sua próxima vez e ganha 1 de energia a mais">Defender</button>${D.z[eu()] ? `<button class="b off ta-z" data-z aria-pressed="${z}" title="Uma vez por partida: o próximo golpe causa 50% mais e não pode ser desviado">Força Z</button>` : ''}${mexeu(u) ? '<button class="b off" data-fica>Só andar</button>' : ''}</div>` : ''}
-    <div class="ta-bs">${O.length || u && mexeu(u) ? '<button class="b off" data-desf>Desfazer</button>' : ''}<button class="b ${restam() ? 'off' : 'ouro'} ta-fi" data-fim>Encerrar a vez</button></div>`;
+    <div class="ta-bs"><button class="b off" data-def title="Gasta 1 ação. Recebe metade do dano até a sua próxima vez e ganha 1 de energia a mais">Defender</button>${D.z[eu()] ? `<button class="b off ta-z" data-z aria-pressed="${z}" title="Uma vez por partida: o próximo golpe causa 50% mais e não pode ser desviado">Força Z</button>` : ''}</div>` : ''}
+    <div class="ta-bs">${restam() > 0 ? `${passos.length ? '<button class="b off" data-desf>Desfazer</button>' : ''}<button class="b off ta-fi" data-fim>${passar ? 'Tocar de novo para passar' : 'Passar a vez'}</button>` : '<button class="b ouro ta-fi" data-fim>Enviar de novo</button>'}</div>`;
 }
 function info() {
   const u = olha != null ? U(olha) : sel != null ? U(sel) : null; if (!u) { $('.ta-in').innerHTML = ''; return; } const e = DEX().por[u.n];
@@ -73,36 +78,35 @@ function info() {
 }
 
 /* ---------- A minha vez ---------- */
-/* "origem" guarda a situação antes de o pokémon escolhido andar, para ele poder trocar de casa quantas vezes quiser */
-let origem = null; const base = () => origem || D, mexeu = u => { const b = origem?.U.find(v => v.id === u.id); return !!b && (b.x !== u.x || b.y !== u.y); };
-function largar() { if (origem) { D = origem; origem = null; acerta(); } sel = golpe = null; z = false; }
-function escolher(id) { if (id === sel) return; largar(); olha = null; const u = U(id); if (!u || u.hp <= 0 || u.lado !== eu()) return; sel = id; if (minha() && !usados.has(id) && restam() > 0) { let m = -1; u.golpes.forEach((g, i) => { if (u.en >= T.custo(u, i) && (m < 0 || g.c === 1)) m = i; }); golpe = m < 0 ? null : m; } }
-function andar(x, y) { const b = base(); if (!T.alcanca(b, b.U.find(u => u.id === sel)).some(c => c.x === x && c.y === y)) return false; if (!origem) origem = T.copia(D); const u = U(sel); u.x = x; u.y = y; const d = un(sel); d.style.setProperty('--d', '.18s'); d.style.setProperty('--x', vx(x)); d.style.setProperty('--y', vy(y)); return true; }
-/* a casa mais perto de onde o golpe escolhido alcança esse adversário */
-function chegar(a) { const b = base(), u = b.U.find(v => v.id === sel), al = T.alcance(u, golpe); let m = null; for (const c of T.alcanca(b, u)) if (T.casas(c, a) <= al && (!m || c.d < m.d || c.d === m.d && T.casas(c, a) > T.casas(m, a))) m = c; return m; }
-function mandar(o) {                     // uma ação do rascunho: aplica com o motor de verdade e mostra
-  const u = U(sel), ord = {p: sel, x: u.x, y: u.y, ...o}, E = T.copia(base()), log = []; try { T.ordem(E, log, ord, new Set(usados)); } catch { return; }
-  origem = null; D = E; O.push(ord); usados.add(ord.p); visto += log.length; sel = golpe = null; z = false; olha = null;
-  toca(log.filter(e => !(e.k === 'move' && e.d === ord.p)), () => { acerta(); if (!T.vivos(D, 1 - eu()).length || !T.vivos(D, eu()).length) encerrar(); });
+const perto = u => T.vivos(D, 1 - u.lado).some(a => u.golpes.some((_, g) => u.en >= T.custo(u, g) && T.casas(u, a) <= T.alcance(u, g))), vezDe = l => P.nicks[l] === 'Computador' ? 'Vez do computador' : 'Vez de ' + esc(P.nicks[l]);
+const larga = () => { sel = golpe = null; z = false; };
+function mirar() { const u = sel != null ? U(sel) : null; golpe = null; if (!u || !minha() || restam() <= 0 || !bate(u)) return; let m = -1; u.golpes.forEach((g, i) => { if (u.en >= T.custo(u, i) && (m < 0 || g.c === 1)) m = i; }); golpe = m < 0 ? null : m; }
+function escolher(id) { olha = null; if (id === sel) return; larga(); const u = U(id); if (!u || u.hp <= 0 || u.lado !== eu()) return; sel = id; mirar(); }
+function mandar(o) {                     // uma ação: aplica no rascunho com o motor de verdade e mostra. Acabaram as ações, a vez se encerra sozinha
+  const ord = {p: sel, ...o}, E = T.copia(D), log = [], us = new Set(usados), n = P.n; try { T.ordem(E, log, ord, us); } catch { return; }
+  passos.push({D, usados, visto, sel}); onde = Object.fromEntries(D.U.map(u => [u.id, {...u}])); D = E; usados = us; O.push(ord); visto += log.length; z = false; olha = null; golpe = null; if (U(sel).hp <= 0 || !age(U(sel))) sel = null;
+  toca(log, () => { acerta(); if (!P || P.n !== n) return; if (!T.vivos(D, 1 - eu()).length || !T.vivos(D, eu()).length || restam() <= 0 || !T.sobrou(D, eu(), usados)) encerrar(); else mirar(); });
 }
-function desfazer() { if (origem) { const s = sel; largar(); escolher(s); } else { O = []; usados = new Set(); visto = 0; sel = golpe = null; D = T.copia(P.estado); acerta(); unidades(); } pinta(); }
+function desfazer() { const a = passos.pop(); if (!a) return; ({D, usados, visto, sel} = a); O.pop(); golpe = null; z = false; unidades(); mirar(); pinta(); }
 function encerrar() {
-  if (!P || enviado === P.n || !P.devo || P.estado.fim) return; const u = sel != null ? U(sel) : null; if (u && mexeu(u) && restam() > 0) { O.push({p: u.id, x: u.x, y: u.y}); usados.add(u.id); visto++; origem = null; }   // andou e encerrou: vale o andar
-  else largar(); sel = golpe = null; z = false; enviado = P.n; clearTimeout(corte); pinta(); const n = P.n; Promise.resolve(window.PvPVivo.jogar({o: O})).then(r => { if (r === false) volta(n); }, () => volta(n));
+  if (!P || enviado === P.n || !P.devo || P.estado.fim) return;
+  larga(); passar = false; enviado = P.n; clearTimeout(corte); pinta(); const n = P.n; Promise.resolve(window.PvPVivo.jogar({o: O})).then(r => { if (r === false) volta(n); }, () => volta(n));
 }
-function volta(n) { if (P && P.n === n && enviado === n) { enviado = -1; pinta(); } }   // não chegou ao banco: devolve a vez com o rascunho montado
+function volta(n) { if (P && P.n === n && enviado === n) { enviado = -1; marcaCorte(); pinta(); } }   // não chegou ao banco: devolve a vez com o rascunho montado
 function clique(ev) {
   ev.stopPropagation();
   const b = ev.target.closest('button'); if (!b || b.disabled || !P) return; const d = b.dataset, m = minha();
+  $('.ta-fl').innerHTML = ''; if (!('fim' in d)) passar = false;
   if (d.s) { escolher(+d.s); return pinta(); }
   if (d.c) {
-    const [x, y] = d.c.split(',').map(Number), q = T.em(D, x, y), pode = m && sel != null && !usados.has(sel) && restam() > 0;
+    const [x, y] = d.c.split(',').map(Number), q = T.em(D, x, y), s = sel != null ? U(sel) : null, at = m && s && restam() > 0 ? s : null;
     if (q && q.lado === eu()) { escolher(q.id); return pinta(); }
-    if (q) { if (pode && golpe != null) { const s = U(sel); let ok = T.casas(s, q) <= T.alcance(s, golpe); if (!ok) { const c = chegar(q); ok = !!c && andar(c.x, c.y); } if (ok) return mandar({g: golpe, a: q.id, ...(z && {z: 1})}); } olha = olha === q.id ? null : q.id; return pinta(); }
-    if (pode && andar(x, y)) { olha = null; return pinta(); } olha = null; if (!pode) sel = null; return pinta();
+    if (q) { if (at && golpe != null && bate(at) && T.casas(at, q) <= T.alcance(at, golpe)) return mandar({g: golpe, a: q.id, ...(z && {z: 1})}); olha = olha === q.id ? null : q.id; return pinta(); }
+    if (at && anda(at) && T.destinos(D, at).some(c => c.x === x && c.y === y)) return mandar({x, y}); olha = null; if (!at) sel = null; return pinta();
   }
   if (!m) return;
-  if (d.g) { golpe = +d.g; olha = null; return pinta(); } if ('z' in d) { z = !z; return pinta(); } if ('def' in d) return mandar({g: -1}); if ('fica' in d) return mandar({}); if ('desf' in d) return desfazer(); if ('fim' in d) return encerrar();
+  if (d.g) { golpe = +d.g; olha = null; return pinta(); } if ('z' in d) { z = !z; return pinta(); } if ('def' in d) return mandar({g: -1}); if ('desf' in d) return desfazer();
+  if ('fim' in d) { if (restam() > 0 && !passar) { passar = true; return pinta(); } return encerrar(); }   // passar com ação sobrando pede um segundo toque
 }
 
 /* ---------- Animar ---------- */
@@ -130,6 +134,7 @@ async function evento(e, ja) {
   else if (e.k === 'efeito') { const q = d.querySelector('.ta-ef'); q.insertAdjacentHTML('beforeend', `<i style="--k:${EF[e.ef][0]}" title="${EF[e.ef][1]}"></i>`); await w(150); }
   else if (e.k === 'guarda') { d.classList.add('gu'); texto(e.d, 'Defendendo', '#bfe3ff', 14); diz(`${qn(e.d)} está defendendo`); await w(380); }
   else if (e.k === 'ponto') { const t = $('.ta-ch'); t.classList.remove('ga'); void t.offsetWidth; t.classList.add('ga'); voo.push({x: 6 * C, y: 6 * C, s: 'Centro +1', c: e.l === eu() ? '#8fd0ff' : '#ffaaa2', tam: 24 * C / 48, t: 0, vida: 1300}); diz(`Ponto no centro para <b class="${e.l === eu() ? 'ta-a' : 'ta-b'}">${esc(P.nicks[e.l])}</b>`); await w(750); }
+  else if (e.k === 'vez') { mostra = e.l; pinta(); anuncia(); await w(500); }
   else if (e.k === 'tempo') { diz(`O tempo de ${esc(P.nicks[e.l])} acabou`); voo.push({x: 6 * C, y: 6 * C, s: 'Tempo esgotado', c: '#ffe27a', tam: 20 * C / 48, t: 0, vida: 1200}); await w(600); }
 }
 function diz(h) { const o = $('.ta-lg ol'); if (!o) return; o.insertAdjacentHTML('afterbegin', `<li>${h}</li>`); if (o.children.length > 80) o.lastChild.remove(); }
@@ -148,17 +153,18 @@ function recebe(p) {
   if (!mudou) { P = {...P, fim: p.fim, devo: p.devo, outro: p.outro}; marcaCorte(); pinta(); return 0; }
   // o que a pessoa já viu no rascunho não se repete; o motor é o mesmo, então os primeiros eventos são iguais
   const evs = p.novo && !pulou ? (p.eventos || []).slice(meuTurno && enviado === P.n ? visto : 0) : [], mandei = enviado === P.n;
-  if (origem || meuTurno && !mandei) { D = T.copia(P.estado); acerta(); }     // o prazo acabou no meio do rascunho: volta tudo
-  P = {...p}; O = []; usados = new Set(); visto = 0; sel = golpe = origem = null; z = false; enviado = -1; onde = Object.fromEntries(D.U.map(u => [u.id, {...u}])); const antigo = D, novo = T.copia(p.estado); D = novo; for (const u of antigo.U) { const n = D.U.find(v => v.id === u.id); if (n) onde[u.id] = {...n, x: u.x, y: u.y}; }
-  toca(evs, () => { acerta(); marcaCorte(); }); return dura(evs);
+  if (meuTurno && !mandei) { D = T.copia(P.estado); acerta(); }     // o prazo acabou no meio do rascunho: volta tudo
+  P = {...p}; const p0 = P.n; O = []; usados = new Set(); visto = 0; sel = golpe = null; z = passar = false; passos = []; enviado = -1; onde = Object.fromEntries(D.U.map(u => [u.id, {...u}])); const antigo = D, novo = T.copia(p.estado); D = novo; for (const u of antigo.U) { const n = D.U.find(v => v.id === u.id); if (n) onde[u.id] = {...n, x: u.x, y: u.y}; }
+  toca(evs, () => { acerta(); if (P.n === p0) mostra = T.vez(P.estado); marcaCorte(); }); return dura(evs);
 }
-const TEMPO = {move: 330, dano: 520, cura: 350, cai: 420, passiva: 300, efeito: 150, guarda: 380, ponto: 750, tempo: 600}, dura = evs => 250 + evs.reduce((t, e) => t + (e.k === 'golpe' ? (e.c === 3 || e.z ? 420 : 240) + (e.desvia || e.nada ? 450 : 0) : TEMPO[e.k] || 0), 0);
+const TEMPO = {move: 330, dano: 520, cura: 350, cai: 420, passiva: 300, efeito: 150, guarda: 380, ponto: 750, vez: 500, tempo: 600}, dura = evs => 250 + evs.reduce((t, e) => t + (e.k === 'golpe' ? (e.c === 3 || e.z ? 420 : 240) + (e.desvia || e.nada ? 450 : 0) : TEMPO[e.k] || 0), 0);
 /* faltando um segundo, manda o que já está montado, para a vez não ser perdida */
-function marcaCorte() { clearTimeout(corte); if (P?.devo && P.fim && !P.estado.fim) corte = setTimeout(() => { if (P?.devo && enviado !== P.n && (O.length || sel != null && mexeu(U(sel)))) encerrar(); }, Math.max(0, P.fim - Date.now() - 1200)); }
+function marcaCorte() { clearTimeout(corte); if (P?.devo && P.fim && !P.estado.fim) corte = setTimeout(() => { if (P?.devo && enviado !== P.n && O.length) encerrar(); }, Math.max(0, P.fim - Date.now() - 1200)); }
 
 window.PvPVivo.registrar('tatica', {nome: 'Arena Tática', sub: 'Você move e ataca, turno a turno', abre: abrir, recebe, fecha: fechar, regras: `<ul>
-  <li>Cada um leva de ${R.MIN} a ${R.TIME} pokémons, com 3 golpes cada um. Na sua vez, você tem ${R.ACOES} ações, com pokémons diferentes. Quem começa tem uma só na primeira vez, e o primeiro pokémon do time do outro começa com 1 de energia a mais.</li>
-  <li>Uma ação é andar e depois atacar ou defender. O tabuleiro mostra o dano exato antes de você confirmar: não há sorte.</li>
+  <li>Cada um leva de ${R.MIN} a ${R.TIME} pokémons, com 3 golpes cada um. Na sua vez, você tem ${R.ACOES} ações. Quem começa tem uma só na primeira vez.</li>
+  <li>Cada ação é uma coisa só: andar, atacar ou defender. Dá para usar as duas com o mesmo pokémon (andar e atacar, em qualquer ordem) ou uma com cada um. O mesmo pokémon não ataca duas vezes nem anda duas vezes na mesma vez.</li>
+  <li>Quando as ações acabam, a vez se encerra sozinha. O tabuleiro mostra o dano exato antes do ataque: não há sorte.</li>
   <li>Vence quem derrubar todos ou fizer ${R.META} pontos no centro. Você ganha 1 ponto ao encerrar a vez com mais pokémons do que o adversário nas 4 casas do centro.</li>
   <li>Cada pokémon ganha 1 de energia por vez. O golpe Ágil é fraco e alcança mais longe, o Rápido é de graça, o Forte gasta 2 e ativa a passiva, e o Supremo gasta 4.</li>
   <li>Defender corta o dano pela metade até a sua próxima vez e dá 1 de energia a mais.</li>

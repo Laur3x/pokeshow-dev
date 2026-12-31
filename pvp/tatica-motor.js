@@ -7,14 +7,14 @@
 const M = raiz.PvPMotor, B = raiz.VivoBase;
 const R = {                              // todos os números da regra ficam aqui
   MIN: 3, TIME: 4, ACOES: 2, META: 6, TURNOS: 80, AUSENTE: 2, PRAZO: 45, FILAS: [2, 3, 4],
-  ENERGIA_INI: 1, SEGUNDO: 1, ENERGIA_MAX: 4,   // SEGUNDO: quantos pokémons de quem joga depois começam com 1 a mais
+  ENERGIA_INI: 1, SEGUNDO: 0, ENERGIA_MAX: 4,   // SEGUNDO: quantos pokémons de quem joga depois começam com 1 a mais (0: já fica meio a meio sem isso)
         // cada pokémon ganha 1 no começo da vez, e mais 1 quando defende
   VIDA: [110, 1.2], BASE: 23, RACA: 1.25, RAZAO: [.6, 1.7],
   EF: {0: 0, .25: .5, .5: .7, 1: 1, 2: 1.5, 4: 2},
   CASA: 1.25, Z: 1.5, GUARDA: .5,
   // a classe sai do poder do golpe na Pokedex: quem escolhe os três golpes troca força por alcance e por energia
   CLASSES: [{nome: 'Ágil', ate: 49, x: .8, custo: 0, mais: 1}, {nome: 'Rápido', ate: 79, x: 1, custo: 0, mais: 0}, {nome: 'Forte', ate: 299, x: 1.55, custo: 2, mais: 0}, {nome: 'Supremo', ate: 1e9, x: 2.4, custo: 4, mais: 0}],
-  DISTANTE: [0, 1.25, 1.1, 1, .9]        // quem precisa chegar perto bate mais forte
+  DISTANTE: [0, 1.25, 1.15, 1.05, .98]        // quem precisa chegar perto bate mais forte
 };
 const PASSIVAS = {                       // texto da regra nesta arena. "golpe" = ativa quando o Forte acerta; "sempre" = vale o tempo todo
   Burn: ['golpe', 'O alvo perde 6% da vida no começo de 3 turnos'], Poison: ['golpe', 'O alvo perde 4% da vida no começo de 5 turnos'],
@@ -61,7 +61,7 @@ function criar(cat, times, r0) {
   return E;
 }
 const vivos = (E, l) => E.U.filter(u => u.lado === l && u.hp > 0), vez = E => E.n % 2, em = (E, x, y) => E.U.find(u => u.hp > 0 && u.x === x && u.y === y);
-const acoes = E => Math.min(E.n === 0 ? 1 : R.ACOES, vivos(E, vez(E)).length);   // quem começa tem uma ação só na primeira vez
+const acoes = E => E.n === 0 ? 1 : R.ACOES;   // quem começa tem uma ação só na primeira vez
 const pedra = (E, x, y) => E.pedras.some(p => p[0] === x && p[1] === y), vaga = (E, x, y) => M.existe(x, y) && !pedra(E, x, y) && !em(E, x, y);
 function acabar(E, v, motivo) { E.fim = {vence: v, motivo}; }
 
@@ -103,11 +103,16 @@ function passiva(E, log, u, a) {
   if (DURA[p]) { const [k, t] = DURA[p]; a.ef[k] = {t, de: u.id}; log.push({k: 'efeito', d: a.id, ef: k}); }
   if (p === 'Fear') empurra(E, log, u, a, 1); else if (p === 'Whirlwind') empurra(E, log, u, a, 3); else if (p === 'Charm') empurra(E, log, u, a, 3, true);
 }
+/* Uma ação é UMA coisa só: andar {p, x, y}, ou atacar {p, g, a, z}, ou defender {p, g: -1}.
+   O mesmo pokémon pode andar e atacar na mesma vez, em qualquer ordem, e gasta as duas ações. Repetir a mesma coisa com ele, não.
+   "usados" guarda o que cada um já fez nesta vez: "3m" = o 3 andou, "3a" = o 3 atacou ou defendeu */
+const pode = (u, faz, usados) => u.hp > 0 && !usados.has(u.id + faz);
+const destinos = (E, u) => alcanca(E, u).filter(c => c.x !== u.x || c.y !== u.y);
+const sobrou = (E, l, usados) => vivos(E, l).some(u => pode(u, 'a', usados) || pode(u, 'm', usados) && destinos(E, u).length > 0);
 function ordem(E, log, o, usados) {
-  const u = E.U.find(v => v.id === o.p); if (!u || u.lado !== vez(E) || u.hp <= 0 || usados.has(u.id)) throw Error('ilegal: pokémon');
-  if (!Number.isInteger(o.x) || !Number.isInteger(o.y)) throw Error('ilegal: casa');
-  if (o.x !== u.x || o.y !== u.y) { if (!alcanca(E, u).some(c => c.x === o.x && c.y === o.y)) throw Error('ilegal: casa'); u.x = o.x; u.y = o.y; log.push({k: 'move', d: u.id, x: u.x, y: u.y}); }
-  usados.add(u.id); if (o.g == null) return;
+  const u = E.U.find(v => v.id === o.p), faz = o.g == null ? 'm' : 'a'; if (!u || u.lado !== vez(E) || !pode(u, faz, usados)) throw Error('ilegal: pokémon');
+  if (faz === 'm') { if (!destinos(E, u).some(c => c.x === o.x && c.y === o.y)) throw Error('ilegal: casa'); usados.add(u.id + 'm'); u.x = o.x; u.y = o.y; log.push({k: 'move', d: u.id, x: u.x, y: u.y}); return; }
+  if (o.x != null || o.y != null) throw Error('ilegal: uma coisa por ação'); usados.add(u.id + 'a');
   if (o.g === -1) { u.guarda = true; u.en = Math.min(R.ENERGIA_MAX, u.en + 1); log.push({k: 'guarda', d: u.id}); return; }
   const a = E.U.find(v => v.id === o.a), z = o.z === 1, g = o.g; if (!Number.isInteger(g) || !u.golpes[g] || !a || a.hp <= 0 || a.lado === u.lado || casas(u, a) > alcance(u, g)) throw Error('ilegal: alvo');
   if (u.en < custo(u, g)) throw Error('ilegal: energia'); if (z && !E.z[u.lado]) throw Error('ilegal: z');
@@ -129,7 +134,7 @@ const sobra = (E, l) => E.U.reduce((s, u) => s + (u.lado === l && u.hp > 0 ? arr
 /* Uma vez inteira. j = {o: [ordens]} ou {t: 1}, tempo esgotado: os primeiros da fila só defendem. Joga erro se a jogada não vale, e aí E não serve mais */
 function jogar(E, j) {
   const log = [], l = vez(E); if (E.fim) throw Error('ilegal: acabou'); if (!j || typeof j !== 'object') throw Error('ilegal: jogada');
-  if (j.t) { log.push({k: 'tempo', l}); if (++E.sumiu[l] >= R.AUSENTE) { acabar(E, 1 - l, 'ausente'); return log; } const us = new Set(); for (const u of vivos(E, l).slice(0, acoes(E))) ordem(E, log, {p: u.id, x: u.x, y: u.y, g: -1}, us); }
+  if (j.t) { log.push({k: 'tempo', l}); if (++E.sumiu[l] >= R.AUSENTE) { acabar(E, 1 - l, 'ausente'); return log; } const us = new Set(); for (const u of vivos(E, l).slice(0, acoes(E))) ordem(E, log, {p: u.id, g: -1}, us); }
   else {
     if (!Array.isArray(j.o) || j.o.length > acoes(E)) throw Error('ilegal: ações'); E.sumiu[l] = 0; const usados = new Set();
     for (const o of j.o) { if (!o || typeof o !== 'object') throw Error('ilegal: ordem'); ordem(E, log, o, usados); if (!vivos(E, 0).length || !vivos(E, 1).length) break; }
@@ -158,14 +163,20 @@ function valor(E, l) {
   return s;
 }
 function computador(E0, nivel, rnd) {    // nivel 0 fácil, 1 normal, 2 difícil. Devolve a jogada {o: [...]}
-  const E = copia(E0), l = vez(E), o = [], usados = new Set(), erro = [30, 9, 0][nivel] || 0, total = acoes(E);
-  for (let i = 0; i < total; i++) { let m = null, mv = -1e9;
-    for (const u of vivos(E, l)) { if (usados.has(u.id)) continue; const x0 = u.x, y0 = u.y;
-      for (const c of alcanca(E, u)) { u.x = c.x; u.y = c.y; const testa = (x, extra) => { const v = extra + (erro ? (rnd() - .5) * erro : 0); if (v > mv) { mv = v; m = {p: u.id, x: c.x, y: c.y, ...x}; } };
-        u.guarda = true; testa({g: -1}, valor(E, l)); u.guarda = false; const base = valor(E, l);
-        for (const a of vivos(E, 1 - l)) for (let g = 0; g < u.golpes.length; g++) { if (u.en < custo(u, g) || casas(u, a) > alcance(u, g)) continue; const c2 = u.golpes[g].c; for (const z of E.z[l] && nivel ? [0, 1] : [0]) { const p = previsto(E, u, g, a, u, !!z), v = Math.min(p.v, a.hp), mata = v >= a.hp; testa({g, a: a.id, ...(z && {z: 1})}, base + 100 * v / a.max + (mata ? 45 + ameaca(E, u) / u.max * 6 : 0) + (p.desvia ? 9 : 0) + (c2 === 2 && !mata && u.passiva ? 8 : 0) - [0, 0, 6, 14][c2] - (z ? 22 : 0)); } }
-      } u.x = x0; u.y = y0; }
-    if (!m) break; o.push(m); const F = copia(E), log = []; try { ordem(F, log, m, new Set(usados)); } catch (e) { o.pop(); break; } usados.add(m.p); Object.assign(E, F); if (!vivos(E, 1 - l).length) break; }
+  const l = vez(E0), erro = [30, 9, 0][nivel] || 0, treme = () => erro ? (rnd() - .5) * erro : 0;
+  // melhor ataque ou defesa de "u" de onde ele está. "fora" é a parte da nota que a situação depois do golpe não mostra
+  const bate = (E, u) => { u.guarda = true; let m = {o: {p: u.id, g: -1}, v: valor(E, l) + treme(), fora: 0}; u.guarda = false; const base = valor(E, l);
+    for (const a of vivos(E, 1 - l)) for (let g = 0; g < u.golpes.length; g++) { if (u.en < custo(u, g) || casas(u, a) > alcance(u, g)) continue; const c = u.golpes[g].c; for (const z of E.z[l] && nivel ? [0, 1] : [0]) {
+      const p = previsto(E, u, g, a, u, !!z), v = Math.min(p.v, a.hp), mata = v >= a.hp, fora = (p.desvia ? 9 : 0) + (c === 2 && !mata && u.passiva ? 8 : 0) - [0, 0, 6, 14][c] - (z ? 22 : 0), nota = base + 100 * v / a.max + (mata ? 45 + ameaca(E, u) / u.max * 6 : 0) + fora + treme(); if (nota > m.v) m = {o: {p: u.id, g, a: a.id, ...(z && {z: 1})}, v: nota, fora}; } }
+    return m; };
+  const uma = (E, usados) => { let m = null; for (const u of vivos(E, l)) { const x0 = u.x, y0 = u.y;
+    if (pode(u, 'm', usados)) { for (const c of destinos(E, u)) { u.x = c.x; u.y = c.y; const v = valor(E, l) + treme(); if (!m || v > m.v) m = {o: {p: u.id, x: c.x, y: c.y}, v, fora: 0}; } u.x = x0; u.y = y0; }
+    if (pode(u, 'a', usados)) { const b = bate(E, u); if (!m || b.v > m.v) m = b; } } return m; };
+  const E = copia(E0), us = new Set(), a = uma(E, us); if (!a) return {o: []}; if (acoes(E) < 2) return {o: [a.o]};
+  const F = copia(E); ordem(F, [], a.o, us); if (!vivos(F, 1 - l).length || !vivos(F, l).length) return {o: [a.o]};
+  const b = uma(F, us); let o = b ? [a.o, b.o] : [a.o], v = b ? b.v + a.fora : a.v;
+  // ou andar e bater com o mesmo
+  for (const u of vivos(E, l)) { const x0 = u.x, y0 = u.y; for (const c of destinos(E, u)) { u.x = c.x; u.y = c.y; const d = bate(E, u); if (d.v > v) { v = d.v; o = [{p: u.id, x: c.x, y: c.y}, d.o]; } } u.x = x0; u.y = y0; }
   return {o};
 }
 const NUMERO = v => String(v).replace('.', ',');
@@ -173,7 +184,7 @@ function sobreGolpe(g) {                 // para a tela que escolhe os golpes. g
   const c = R.CLASSES[classe(Array.isArray(g) ? g[2] : g.poder)], extra = c.mais ? 'alcança 1 casa a mais' : c.nome === 'Forte' ? 'ativa a passiva' : '';
   return {classe: c.nome, custo: c.custo, resumo: `Força ${NUMERO(c.x)}, ${c.custo ? `gasta ${c.custo} de energia` : 'de graça'}${extra ? ', ' + extra : ''}`};
 }
-raiz.TaticaMotor = {REGRAS: R, PASSIVAS, serve, classe, golpesDe, ficha, criar, jogar, aplicar, copia, vez, acoes, vivos, em, centro, casas, passos, alcanca, ordem, alcance, custo, previsto, computador};
-(raiz.VivoModos ??= {}).tatica = {versao: '1', min: R.MIN, max: R.TIME, casas: true, filas: R.FILAS, junto: false, prazo: R.PRAZO, preparar: criar, aplicar, golpe: sobreGolpe,
+raiz.TaticaMotor = {REGRAS: R, PASSIVAS, serve, classe, golpesDe, ficha, criar, jogar, aplicar, copia, vez, acoes, vivos, em, centro, casas, passos, alcanca, destinos, pode, sobrou, ordem, alcance, custo, previsto, computador};
+(raiz.VivoModos ??= {}).tatica = {versao: '2', min: R.MIN, max: R.TIME, casas: true, filas: R.FILAS, junto: false, prazo: R.PRAZO, preparar: criar, aplicar, golpe: sobreGolpe,
   bot: (E, lado, rnd, nivel = 1) => computador(E, nivel, rnd)};
 })(typeof window === 'undefined' ? globalThis : window);

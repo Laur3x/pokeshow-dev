@@ -889,7 +889,7 @@ ${AOVIVO}`; });
 
 /* arena-tatica: início */
 p('arena-tatica', 'pvp', 'Arena Tática', 'Você move cada pokémon e escolhe o alvo, turno a turno, contra outro jogador.', 68, 'FIGHTING', ({nf}) => { const T = raiz.TaticaMotor, R = T.REGRAS, pc = v => `${nf(Math.round(Math.abs(v - 1) * 100))}%`; return `
-Aqui a luta não é automática. Você anda pelo tabuleiro, escolhe o golpe e o alvo, e o adversário responde na vez dele. **Não há sorte:** a tela mostra o dano exato antes de você confirmar.
+Aqui a luta não é automática. Você anda pelo tabuleiro, escolhe o golpe e o alvo, e o adversário responde na vez dele. **Não há sorte:** a tela mostra o dano exato antes de você atacar.
 
 ## O seu time
 - De **${R.MIN} a ${R.TIME} pokémons** seus, com até **3 golpes** cada um. Você escolhe os golpes antes da luta.
@@ -898,11 +898,14 @@ Aqui a luta não é automática. Você anda pelo tabuleiro, escolhe o golpe e o 
 - IV, qualidade, potência, refino e shiny não mudam a força. Aqui contam a espécie, os golpes e as suas decisões.
 
 ## A sua vez
-1. Você tem **${R.ACOES} ações**, com pokémons diferentes. Quem começa a partida tem só 1 na primeira vez. Para compensar, o primeiro pokémon do time do outro começa com 1 de energia a mais.
-2. Em cada ação, ande e depois ataque ou defenda. Dá para só andar ou só atacar.
-3. Antes de encerrar a vez, você pode desfazer tudo.
+1. Você tem **${R.ACOES} ações**. Quem começa a partida tem só 1 na primeira vez.
+2. **Cada ação é uma coisa só:** andar, atacar ou defender.
+3. Use as ações com o mesmo pokémon, como andar e depois atacar, ou uma com cada um. O mesmo pokémon não ataca nem anda duas vezes na mesma vez.
+4. Quando as ações acabam, a vez **se encerra sozinha**. Enquanto sobra uma, dá para desfazer a anterior ou passar a vez.
 
-São **${R.PRAZO} segundos** por vez. Se o tempo acabar, vale o que já estava montado. Sem nada montado, os seus pokémons só defendem, e **${R.AUSENTE} vezes seguidas** assim é derrota.
+A faixa acima do tabuleiro mostra de quem é a vez e quantas ações faltam: azul é a sua, vermelha é a do adversário.
+
+São **${R.PRAZO} segundos** por vez. Se o tempo acabar, vale a ação que você já fez. Sem nenhuma, ${R.ACOES} dos seus pokémons só defendem, e **${R.AUSENTE} vezes seguidas** assim é derrota.
 
 ## Como vencer
 - Derrube todos os pokémons do outro, ou
