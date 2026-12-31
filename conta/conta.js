@@ -127,6 +127,8 @@ async function chamar(corpo, fim) {
   const r = await fetch(URLB + '/functions/v1/jogo', {method: 'POST', keepalive: !!fim, headers: {'Content-Type': 'application/json', apikey: CFG.supabaseChavePublicavel, Authorization: 'Bearer ' + (ses?.access_token || '')}, body: JSON.stringify({motor, dados: CFG.dados, ...corpo})});
   const j = await r.json().catch(() => ({})); if (!r.ok) throw new Recusa({cod: j.cod || 'http' + r.status, erro: j.erro}); return j;
 }
+/* o Safari pergunta antes de fechar a aba; quando é a própria página que se recarrega, não */
+const recarregar = () => { dispatchEvent(new Event('vai-recarregar')); location.reload(); };
 const estado = () => !ligado ? 'Seu progresso fica guardado na conta.' : ligado.parou ? ligado.parou : sinc.m || (sinc.t ? `Progresso guardado às ${new Date(sinc.t).toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'})}.` : 'Seu progresso fica guardado na conta.');
 function mostra(m) { sinc.m = m || ''; const s = jan.querySelector('#ct-s'); if (s && tela === 'minha') s.textContent = estado(); alvo.firstChild?.classList.toggle('ct-ruim', !!m); }
 /* Ao recarregar, a página nova pode abrir a conta antes de o último envio da antiga chegar. Por isso a antiga deixa anotado, só nesta aba, o que faltava, e a nova manda primeiro. Se já tinha chegado, a versão não bate e o servidor ignora. */
@@ -165,7 +167,7 @@ async function carregar() {
     async novo(cat, n) { poe(await chamar({op: 'novo', n})); return L.S; }
   });
 }
-function parar(m) { if (!ligado) return; ligado.parou = m; if (ligado.J) ligado.J.andar = () => {}; mostra(m); pinta('parou', 'Jogo pausado', `<p>${esc(m)}</p><button class="b ouro" id="ct-aq">Jogar aqui</button>`); jan.querySelector('#ct-aq').onclick = () => location.reload(); }
+function parar(m) { if (!ligado) return; ligado.parou = m; if (ligado.J) ligado.J.andar = () => {}; mostra(m); pinta('parou', 'Jogo pausado', `<p>${esc(m)}</p><button class="b ouro" id="ct-aq">Jogar aqui</button>`); jan.querySelector('#ct-aq').onclick = recarregar; }
 /* ---------- Saiu versão nova: a hunt nunca para ----------
    O servidor continua aceitando esta página por alguns dias, com o motor dela, e avisa em "velha". A janela só informa; o jogo segue atrás. */
 const temNova = async () => { try { const meu = document.querySelector('script[src^="ambiente.js"]')?.src.split('?v=')[1], h = await (await fetch(base, {cache: 'no-store'})).text(), v = h.match(/src="ambiente\.js\?v=(\w+)"/)?.[1]; return !!meu && !!v && v !== meu; } catch (e) { return false; } };
@@ -180,12 +182,12 @@ function avisarNova(prazo) {              // prazo: o servidor já tem outro mot
 const outra = async () => { try { const v = (await (await fetch(new URL('ambiente.js', base), {cache: 'no-store'})).text()).match(/"versao": "(\w+)"/)?.[1]; return !!v && !!CFG.versao && v !== CFG.versao; } catch (e) { return false; } };
 setInterval(async () => { if (nova || !ligado || !await outra()) return; setTimeout(async () => { if (!nova && ligado && await outra() && await temNova()) avisarNova(); }, 60000); }, 300000);
 /* guarda o que falta e abre a versão nova */
-async function atualizar() { if (!await temNova()) { setTimeout(atualizar, 30000); return; } await Promise.race([enviar(), new Promise(f => setTimeout(f, 6000))]); location.reload(); }
+async function atualizar() { if (!await temNova()) { setTimeout(atualizar, 30000); return; } await Promise.race([enviar(), new Promise(f => setTimeout(f, 6000))]); recarregar(); }
 /* o servidor não aceita mais esta página: troca sozinha assim que a versão nova estiver no ar */
 async function renovar() {
   if (ligado) { ligado.espera = true; mostra('Atualizando o jogo…'); } if (renova) return; renova = 1; let t = 0; const K = 'ps-conta-recarga';
   try { t = +sessionStorage.getItem(K) || 0; } catch (e) { /* sem armazenamento */ }
-  if (Date.now() - t > 30000 && await temNova()) { try { sessionStorage.setItem(K, Date.now()); } catch (e) { /* sem armazenamento */ } location.reload(); return; }
+  if (Date.now() - t > 30000 && await temNova()) { try { sessionStorage.setItem(K, Date.now()); } catch (e) { /* sem armazenamento */ } recarregar(); return; }
   setTimeout(() => { renova = 0; if (!ligado) { if (ses) comConta(); } else carregar().catch(e => e.cod === 'suspensa' ? suspensa(e.message) : renovar()); }, 30000);
 }
 /* capturou: guarda na hora, para o código único chegar em seguida. Capturas coladas vão juntas, com 5 segundos entre um envio e outro. Sem internet, vale o envio de sempre */
@@ -227,5 +229,5 @@ sb.auth.onAuthStateChange((ev, s) => { const antes = ses?.user?.id; ses = s; if 
 setTimeout(() => { if (situacao === 'carregando') muda('fora'); }, 12000);   // servidor sem resposta: a página não fica presa
 window.Conta = {get ligado() { return ligado; }, get estado() { return situacao; }, get nick() { return nick; }, get cor() { return cor; }, nickCor,
   /* a conta de administração mudou o nick ou a cor. O que este navegador lembra de cada nick (tour e novidades vistos) vai junto */
-  visual(n, c) { if (!nick) return; if (n && n !== nick) { try { for (const k of ['ps-tour:', 'ps-novidades:']) { const v = localStorage.getItem(k + nick.toLowerCase()); if (v !== null) localStorage.setItem(k + n.toLowerCase(), v); } } catch (e) { /* sem armazenamento */ } nick = n; } cor = c || ''; botao(); }, entrar: m => nick ? minha() : ses ? comConta() : entrar(m), enviar, rpc: async (n, a) => certo(await sb.rpc(n, a)), traduz, duelo: partida => chamar({op: 'pvp', partida})};   // duelo: pede ao servidor o resultado de uma luta sorteada (pvp/ranqueado.js)
+  visual(n, c) { if (!nick) return; if (n && n !== nick) { try { for (const k of ['ps-tour:', 'ps-novidades:']) { const v = localStorage.getItem(k + nick.toLowerCase()); if (v !== null) localStorage.setItem(k + n.toLowerCase(), v); } } catch (e) { /* sem armazenamento */ } nick = n; } cor = c || ''; botao(); }, entrar: m => nick ? minha() : ses ? comConta() : entrar(m), enviar, async acertar() { await enviar(); if (ligado && !ligado.parou && !ligado.espera && !ligado.pend.length) await carregar().catch(() => {}); }, rpc: async (n, a) => certo(await sb.rpc(n, a)), traduz, duelo: partida => chamar({op: 'pvp', partida})};   // duelo: pede ao servidor o resultado de uma luta sorteada (pvp/ranqueado.js)
 })();

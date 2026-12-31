@@ -5,6 +5,11 @@
    raca: cenário do fundo (FIRE, WATER, GRASS, ELECTRIC...). pokemon: número na Pokedex.
    Só entra o que já funciona para os jogadores. Nada do site de teste nem de projetos futuros. */
 window.ATUALIZACOES = [
+  {id: '2026-12-31.safari', data: '2026-12-31', itens: [
+    {icone: 'novo', titulo: 'O Safari abriu', texto: 'Use o Safari Ticket na Mochila, na aba Itens, e entre por 60 minutos em um mapa em que cada selvagem é de uma espécie sorteada, entre 991. Os tickets que você já guardou valem. Eles caem do boss de tickets de cada região.', raca: 'GRASS', pokemon: 128},
+    {icone: 'alvo', titulo: 'Um lugar feito para capturar', texto: 'Lá dentro a chance de captura e a de shiny ficam 15% maiores, e o pokémon capturado nasce com o dobro do nível de captura da espécie, até o 200. Os selvagens vêm no nível 1 e não dão XP, ouro nem itens.', raca: 'BUG', pokemon: 123},
+    {icone: 'cofre', titulo: 'O que saber antes de entrar', texto: 'O tempo não pausa. Se a conexão cair ou você recarregar a página, volta para o mesmo ponto enquanto houver tempo. Se você sair ou o time cair, o Safari acaba e o ticket não volta, mas ninguém perde XP e as capturas ficam com você. Leve bastante pokébola.', raca: 'GROUND', pokemon: 115}
+  ]},
   {id: '2026-12-31.wiki', data: '2026-12-31', itens: [
     {icone: 'livro', titulo: 'O PokeShow agora tem uma Wiki', texto: 'Abra Wiki no menu e encontre tudo sobre o jogo: captura, evolução, shiny, casas, bosses, PvP e muito mais, com as contas e as chances de cada coisa. Ela abre por cima da tela, e a sua hunt continua.', raca: 'PSYCHIC', pokemon: 65},
     {icone: 'lupa', titulo: 'Listas completas, com busca e filtro', texto: 'Todas as hunts com experiência, ouro e pedra, as evoluções, as Megas, os 27 bosses com os prêmios e todos os golpes. Escreva o nome de um pokémon ou de uma pedra e veja só o que interessa.', raca: 'GRASS', pokemon: 3},
