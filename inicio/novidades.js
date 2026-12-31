@@ -10,6 +10,11 @@ window.ATUALIZACOES = [
     {icone: 'alvo', titulo: 'Um lugar feito para capturar', texto: 'Lá dentro a chance de captura e a de shiny ficam 15% maiores, e o pokémon capturado nasce com o dobro do nível de captura da espécie, até o 200. Os selvagens vêm no nível 1 e não dão XP, ouro nem itens.', raca: 'BUG', pokemon: 123},
     {icone: 'cofre', titulo: 'O que saber antes de entrar', texto: 'O tempo não pausa. Se a conexão cair ou você recarregar a página, volta para o mesmo ponto enquanto houver tempo. Se você sair ou o time cair, o Safari acaba e o ticket não volta, mas ninguém perde XP e as capturas ficam com você. Leve bastante pokébola.', raca: 'GROUND', pokemon: 115}
   ]},
+  {id: '2026-12-31.mistica', data: '2026-12-31', itens: [
+    {icone: 'porta', titulo: 'A Arena Mística abriu', texto: 'O Mystic Ticket guardado na sua Mochila agora tem uso. Clique em Usar, no Centro Pokémon, e enfrente 1 de 111 lendários e míticos, sorteado na hora e no seu nível de treinador. Prepare a equipe com poções e revives: ele é muito forte.', raca: 'PSYCHIC', pokemon: 150},
+    {icone: 'alvo', titulo: 'Uma única bola para capturar um lendário', texto: 'Se a sua equipe vencer, você tem 25 segundos para escolher a pokébola. A chance vai de 0,10% com a Poke Ball a 0,40% com a Ultra Ball. É bem difícil, e por isso quem consegue leva um pokémon raríssimo, no nível 100, direto para a Coleção. O ticket é gasto na entrada e não volta.', raca: 'DRAGON', pokemon: 384},
+    {icone: 'lupa', titulo: 'De onde vem cada ticket', texto: 'A Pokedex e a Wiki mostram quais bosses dão o Mystic Ticket, a chance em cada região e a chance de cada bola.', raca: 'WATER', pokemon: 249}
+  ]},
   {id: '2026-12-31.wiki', data: '2026-12-31', itens: [
     {icone: 'livro', titulo: 'O PokeShow agora tem uma Wiki', texto: 'Abra Wiki no menu e encontre tudo sobre o jogo: captura, evolução, shiny, casas, bosses, PvP e muito mais, com as contas e as chances de cada coisa. Ela abre por cima da tela, e a sua hunt continua.', raca: 'PSYCHIC', pokemon: 65},
     {icone: 'lupa', titulo: 'Listas completas, com busca e filtro', texto: 'Todas as hunts com experiência, ouro e pedra, as evoluções, as Megas, os 27 bosses com os prêmios e todos os golpes. Escreva o nome de um pokémon ou de uma pedra e veja só o que interessa.', raca: 'GRASS', pokemon: 3},
