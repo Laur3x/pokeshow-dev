@@ -989,6 +989,7 @@ raiz.WIKI_PAGINAS = L;
 
 /* Cada novidade de inicio/novidades.js e a página que explica o assunto: uma página por item, na mesma ordem, separadas por espaço. "-" = não é assunto da Wiki. */
 raiz.WIKI_MUDANCAS = {
+  '2026-12-31.mochila': 'tela',
   '2026-12-31.mistica': 'arena-mistica arena-mistica pokedex',
   '2026-12-31.safari': 'safari safari safari',
   '2026-12-31.wiki': 'inicio inicio inicio',

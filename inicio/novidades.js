@@ -5,6 +5,9 @@
    raca: cenário do fundo (FIRE, WATER, GRASS, ELECTRIC...). pokemon: número na Pokedex.
    Só entra o que já funciona para os jogadores. Nada do site de teste nem de projetos futuros. */
 window.ATUALIZACOES = [
+  {id: '2026-12-31.mochila', data: '2026-12-31', itens: [
+    {icone: 'raio', titulo: 'Mochila mais leve durante a hunt', texto: 'Abrir a Mochila na aba de pokémons fazia a caçada dar uma travada, principalmente para quem tem muitos pokémons ou muitos shinies. Agora ela abre bem mais rápido e a hunt continua fluida atrás. A lista de venda do Market também ficou mais leve. Nada mudou nos seus pokémons.', raca: 'ELECTRIC', pokemon: 25}
+  ]},
   {id: '2026-12-31.safari', data: '2026-12-31', itens: [
     {icone: 'novo', titulo: 'O Safari abriu', texto: 'Use o Safari Ticket na Mochila, na aba Itens, e entre por 60 minutos em um mapa em que cada selvagem é de uma espécie sorteada, entre 991. Os tickets que você já guardou valem. Eles caem do boss de tickets de cada região.', raca: 'GRASS', pokemon: 128},
     {icone: 'alvo', titulo: 'Um lugar feito para capturar', texto: 'Lá dentro a chance de captura e a de shiny ficam 15% maiores, e o pokémon capturado nasce com o dobro do nível de captura da espécie, até o 200. Os selvagens vêm no nível 1 e não dão XP, ouro nem itens.', raca: 'BUG', pokemon: 123},
