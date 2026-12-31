@@ -12,8 +12,8 @@ window.ATUALIZACOES = [
   ]},
   {id: '2026-12-31.mistica', data: '2026-12-31', itens: [
     {icone: 'porta', titulo: 'A Arena Mística abriu', texto: 'O Mystic Ticket guardado na sua Mochila agora tem uso. Clique em Usar, no Centro Pokémon, e enfrente 1 de 111 lendários e míticos, sorteado na hora e no seu nível de treinador. Prepare a equipe com poções e revives: ele é muito forte.', raca: 'PSYCHIC', pokemon: 150},
-    {icone: 'alvo', titulo: 'Uma única bola para capturar um lendário', texto: 'Se a sua equipe vencer, você tem 25 segundos para escolher a pokébola. A chance vai de 0,10% com a Poke Ball a 0,40% com a Ultra Ball. É bem difícil, e por isso quem consegue leva um pokémon raríssimo, no nível 100, direto para a Coleção. O ticket é gasto na entrada e não volta.', raca: 'DRAGON', pokemon: 384},
-    {icone: 'lupa', titulo: 'De onde vem cada ticket', texto: 'A Pokedex e a Wiki mostram quais bosses dão o Mystic Ticket, a chance em cada região e a chance de cada bola.', raca: 'WATER', pokemon: 249}
+    {icone: 'alvo', titulo: 'Uma única bola para capturar um lendário', texto: 'Se a sua equipe vencer, você tem 25 segundos para escolher a pokébola. A chance vai de 0,13% com a Poke Ball a 0,52% com a Ultra Ball. É bem difícil, e por isso quem consegue leva um pokémon raríssimo, no nível 100, direto para a Coleção. O ticket é gasto na entrada e não volta.', raca: 'DRAGON', pokemon: 384},
+    {icone: 'lupa', titulo: 'Mystic Ticket mais fácil de conseguir', texto: 'A chance de um boss soltar o Mystic Ticket subiu 44% em todas as regiões. A Pokedex e a Wiki mostram quais bosses dão o Mystic Ticket, a chance em cada região e a chance de cada bola.', raca: 'WATER', pokemon: 249}
   ]},
   {id: '2026-12-31.wiki', data: '2026-12-31', itens: [
     {icone: 'livro', titulo: 'O PokeShow agora tem uma Wiki', texto: 'Abra Wiki no menu e encontre tudo sobre o jogo: captura, evolução, shiny, casas, bosses, PvP e muito mais, com as contas e as chances de cada coisa. Ela abre por cima da tela, e a sua hunt continua.', raca: 'PSYCHIC', pokemon: 65},
