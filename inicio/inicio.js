@@ -41,9 +41,9 @@ function abrir(el, D, {estado, aviso, entrar}) {
   el.innerHTML = `<div class="in"><section class="in-h win"><div id="in-c"></div><div class="in-tx">${aviso ? `<p class="in-av" role="status">Entre na sua conta para abrir ${esc(aviso)}.</p>` : ''}<h1>Comece com um pokémon. Volte com um time.</h1><p>O PokeShow é um jogo grátis, direto no navegador. Cace, capture, evolua e monte o seu time para a arena.</p><div class="in-b">${bot}</div><small>Para maiores de 18 anos. Para jogar no computador ou no celular.</small></div><div class="in-pk" id="in-p"></div><div class="in-qm" id="in-q" aria-live="polite"></div>
     <div class="in-es"><p>Abra uma pokébola e conheça os ${INI().length} iniciais</p><div class="in-bs">${INI().map(n => `<button class="in-bo" data-i="${n}" aria-pressed="false" aria-label="${esc(D.por[n].nome)}"><i></i><i></i>${D.sprite(D.por[n])}</button>`).join('')}</div></div></section>
     ${TELAS.map(t => `<section class="in-f win"><div class="in-v" aria-hidden="true">${t.cena(D, x)}</div><div class="in-d"><h2>${t.titulo}</h2><p>${t.texto}</p><ul>${t.itens(D).map(i => `<li><span>${i}</span></li>`).join('')}</ul></div></section>`).join('')}
-    <section class="in-n win"><h2>Novidades do jogo</h2><ul class="in-l">${novidades(D, 9)}</ul><button class="b in-tn" data-nov>Ver todas, dia a dia</button></section>
+    <section class="in-n win"><h2>Novidades do jogo</h2><ul class="in-l">${novidades(D, 9)}</ul><button class="b in-tn" data-nov>Ver todas, dia a dia</button><p class="in-wk">Quer entender o jogo antes de entrar? <a href="wiki.html">Leia a Wiki do PokeShow</a>.</p></section>
     <section class="in-z win"><h2>Seu primeiro pokémon está esperando</h2><div class="in-b">${bot}</div></section>
-    <footer class="in-fo"><p><a href="privacidade.html">Política de privacidade</a> e <a href="termos.html">Termos de uso</a></p><p>Projeto de fã, sem ligação com as empresas donas da marca. Pokémon © Nintendo, Game Freak, Creatures e The Pokémon Company. Sprites dos projetos pokeemerald-expansion (megas por princess-phoenix, larryturbo e kidkatt) e PokeAPI.</p></footer></div>`;
+    <footer class="in-fo"><p><a href="wiki.html">Wiki do jogo</a>, <a href="privacidade.html">Política de privacidade</a> e <a href="termos.html">Termos de uso</a></p><p>Projeto de fã, sem ligação com as empresas donas da marca. Pokémon © Nintendo, Game Freak, Creatures e The Pokémon Company. Sprites dos projetos pokeemerald-expansion (megas por princess-phoenix, larryturbo e kidkatt) e PokeAPI.</p></footer></div>`;
   el.dataset.tr = tr; escolher(el, D, atual); el.scrollTop = 0;
   el.onclick = ev => { const b = ev.target.closest('button'); if (!b) return; if (b.dataset.i) escolher(el, D, +b.dataset.i); else if (b.dataset.in) entrar(b.dataset.in); };
 }
@@ -51,6 +51,7 @@ const faixa = () => { const v = (window.NOVIDADES || [])[0]; return v ? `<sectio
 
 /* ---------- Caixa de novidades: abre sozinha uma vez por atualização e pelo botão Novidades, no menu ---------- */
 const ICONES = {
+  livro: '<path d="M12 6.500C10 5 7 4.500 3.500 4.500v14C7 18.500 10 19 12 20.500c2-1.500 5-2 8.500-2v-14C17 4.500 14 5 12 6.500zM12 6.500v14"/>',
   nota: '<path d="m12 3 2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.2l-5.6 3.1 1.2-6.3L3 9.6l6.3-.8z"/>',
   raio: '<path d="M13.5 2.5 5 13.5h6L10.5 21.5 19 10.5h-6z"/>',
   lupa: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M10.5 8v5M8 10.5h5"/>',
