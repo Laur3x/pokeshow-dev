@@ -1,4 +1,4 @@
-/* Wiki do PokeShow: janela #wiki dentro do jogo e página aberta wiki.html, para quem ainda não entrou. Os textos ficam em paginas.js; aqui é só o funcionamento.
+/* Wiki do PokeShow: janela #wiki dentro do jogo, só para quem entrou na conta. Os textos ficam em paginas.js; aqui é só o funcionamento.
    Os números vêm do próprio jogo: HuntMotor, PvPMotor, pokedex.json e numeros.js (feito por atualizar.js). Os quadros (hunts, evoluções, golpes...) são montados na hora.
    window.Wiki.abrir('captura') abre direto em uma página, de qualquer tela. */
 (function (raiz) {
@@ -18,7 +18,7 @@ const nomeDe = n => `<span class="wk-n">${fig(n)}<b>${esc(cat.por[n].nome)}</b><
 
 /* ---------- Texto: marcação curta de paginas.js ----------
    linha em branco separa parágrafos; ## e ### títulos; "- " e "1. " listas; | tabela |; "= " conta; "> " dica; "! " atenção; {{quadro}}; **negrito**; [[pagina]] ou [[pagina|texto]] */
-const linha = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\[\[([a-z0-9-]+)(?:\|(.+?))?\]\]/g, (_, id, t) => `<a href="wiki.html#${id}" data-wk="${id}">${t || esc(pag(id)?.t || id)}</a>`);
+const linha = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\[\[([a-z0-9-]+)(?:\|(.+?))?\]\]/g, (_, id, t) => `<a href="#wiki" data-wk="${id}">${t || esc(pag(id)?.t || id)}</a>`);
 const slug = s => 's-' + liso(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 function texto(md) {
   const L = md.trim().split('\n').map(x => x.trim()), r = []; let i = 0; const junta = re => { const l = []; while (i < L.length && re.test(L[i])) l.push(L[i++].replace(re, '')); return l; };
@@ -41,7 +41,7 @@ function mudancas(id) { const r = []; for (const a of raiz.ATUALIZACOES || []) {
 const lista = l => `<ul class="wk-m">${l.map(x => `<li><time datetime="${esc(x.data)}">${dia(x.data)}</time><b>${esc(x.titulo)}</b><span>${esc(x.texto)}</span></li>`).join('')}</ul>`;
 const corpo = id => texto(pag(id).c({H, M, N: raiz.WIKI_N, nf, pc, dados, cat, TIPO}));
 function pagina(id) {
-  const p = pag(id), h = corpo(id), tit = [...h.matchAll(/<h3 id="([^"]+)">(.*?)<\/h3>/g)], m = mudancas(id), i = P.indexOf(p), viz = (q, r) => q ? `<a href="wiki.html#${q.id}" data-wk="${q.id}"><small>${r}</small>${esc(q.t)}</a>` : '<span></span>', cor = TIPO[p.raca][1];
+  const p = pag(id), h = corpo(id), tit = [...h.matchAll(/<h3 id="([^"]+)">(.*?)<\/h3>/g)], m = mudancas(id), i = P.indexOf(p), viz = (q, r) => q ? `<a href="#wiki" data-wk="${q.id}"><small>${r}</small>${esc(q.t)}</a>` : '<span></span>', cor = TIPO[p.raca][1];
   return `<header class="wk-h" style="--c:${cor}"><div><small>${esc(G[p.g])}</small><h2 tabindex="-1">${esc(p.t)}</h2><p>${esc(p.r)}</p></div>${fig(p.pk, true)}</header>
   <div class="wk-x">${tit.length > 3 ? `<nav class="wk-i" aria-label="Nesta página">${tit.map(([, a, t]) => `<button data-ir="${a}">${t.replace(/<[^>]+>/g, '')}</button>`).join('')}</nav>` : ''}${h}
   ${m.length ? `<details class="wk-o"><summary>O que já mudou neste assunto (${m.length})</summary>${lista(m)}</details>` : ''}
@@ -86,7 +86,7 @@ const QUADROS = {
 raiz.WikiTexto = {preparar, pagina, texto, quadros: Object.keys(QUADROS)}; if (typeof document === 'undefined') return;   // atualizar.js confere as páginas sem tela
 
 /* ---------- Tela ---------- */
-let el = null, atual = '', indice = null; const solta = document.documentElement.classList.contains('wk-so');   // wk-so: a página aberta, wiki.html
+let el = null, atual = '', indice = null;
 function monta(e) {
   el = e; el.classList.add('wk-w'); el.innerHTML = `<div class="wk"><aside class="wk-a"><div class="wk-bu"><input type="search" placeholder="Buscar na Wiki" aria-label="Buscar na Wiki" autocomplete="off"></div><nav aria-label="Assuntos da Wiki"></nav></aside><article class="wk-pg" tabindex="-1"></article></div>`;
   menu(''); el.querySelector('.wk-bu input').addEventListener('input', ev => menu(ev.target.value)); el.addEventListener('click', clique);
@@ -98,24 +98,20 @@ function acharPaginas(q) {
 }
 function menu(q) {
   const n = el.querySelector('.wk-a nav'); q = q.trim();
-  if (q.length > 1) { const l = acharPaginas(q); n.innerHTML = l.length ? l.map(({p, s}) => `<a href="wiki.html#${p.id}" data-wk="${p.id}"${p.id === atual ? ' aria-current="page"' : ''}>${esc(p.t)}<small>${esc(s)}</small></a>`).join('') : '<p class="wk-z">Nada encontrado. Tente uma palavra só, como shiny ou pedra.</p>'; return; }
-  n.innerHTML = Object.entries(G).map(([g, t]) => `<h3>${esc(t)}</h3>${P.filter(p => p.g === g).map(p => `<a href="wiki.html#${p.id}" data-wk="${p.id}"${p.id === atual ? ' aria-current="page"' : ''}>${esc(p.t)}</a>`).join('')}`).join('');
+  if (q.length > 1) { const l = acharPaginas(q); n.innerHTML = l.length ? l.map(({p, s}) => `<a href="#wiki" data-wk="${p.id}"${p.id === atual ? ' aria-current="page"' : ''}>${esc(p.t)}<small>${esc(s)}</small></a>`).join('') : '<p class="wk-z">Nada encontrado. Tente uma palavra só, como shiny ou pedra.</p>'; return; }
+  n.innerHTML = Object.entries(G).map(([g, t]) => `<h3>${esc(t)}</h3>${P.filter(p => p.g === g).map(p => `<a href="#wiki" data-wk="${p.id}"${p.id === atual ? ' aria-current="page"' : ''}>${esc(p.t)}</a>`).join('')}`).join('');
 }
 function ir(id, foco) {
   if (!pag(id)) id = P[0].id; atual = id; const a = el.querySelector('.wk-pg'); a.innerHTML = `<button class="wk-vo" data-indice>Todos os assuntos</button>${pagina(id)}`; for (const q of a.querySelectorAll('[data-quadro]')) QUADROS[q.dataset.quadro](q);
   a.scrollTop = 0; el.querySelector('.wk').classList.add('lendo'); for (const x of el.querySelectorAll('.wk-a [data-wk]')) { if (x.dataset.wk === id) { x.setAttribute('aria-current', 'page'); x.scrollIntoView({block: 'nearest'}); } else x.removeAttribute('aria-current'); }
-  if (solta) { document.title = `${pag(id).t} · Wiki do PokeShow`; if (location.hash.slice(1) !== id) history.pushState(null, '', '#' + id); scrollTo(0, 0); } if (foco) a.querySelector('h2').focus({preventScroll: true});
+  if (foco) a.querySelector('h2').focus({preventScroll: true});
 }
 function clique(ev) {
   const x = ev.target.closest('[data-wk],[data-ir],[data-indice]'); if (!x || ev.ctrlKey || ev.metaKey || ev.shiftKey) return; ev.preventDefault();
   if (x.dataset.wk) ir(x.dataset.wk, true); else if (x.dataset.ir) document.getElementById(x.dataset.ir)?.scrollIntoView({block: 'start'}); else { el.querySelector('.wk').classList.remove('lendo'); el.querySelector('.wk-a [aria-current]')?.scrollIntoView({block: 'center'}); }
 }
 const estreita = () => el.clientWidth < 700;
-if (solta) addEventListener('DOMContentLoaded', async () => {
-  const c = document.getElementById('wiki'); try { preparar(await (await fetch('pokedex.json')).json()); } catch { c.innerHTML = '<p class="wk-z">Não deu para carregar a Wiki agora. Atualize a página em instantes.</p>'; return; }
-  monta(c); const abre = () => { const h = location.hash.slice(1); if (pag(h)) ir(h); else if (!estreita()) ir(P[0].id); }; addEventListener('hashchange', abre); abre();
-});
-else {
+{
   let quer = ''; const mostra = () => { if (quer) { ir(quer, true); quer = ''; } else if (!atual && !estreita()) ir(P[0].id); };
   (raiz.JANELAS ??= []).push({id: 'wiki', titulo: 'Wiki', nome: 'a Wiki', abrir(e, D) { preparar(D.dados); monta(e); }, mostrar: mostra});
   raiz.Wiki = {abrir(id) { quer = pag(id) ? id : ''; if (location.hash === '#wiki') { if (el) mostra(); } else location.hash = 'wiki'; }};

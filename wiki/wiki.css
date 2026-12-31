@@ -1,4 +1,4 @@
-/* Wiki: janela do jogo e página aberta. Tudo com o prefixo wk- */
+/* Wiki: janela do jogo. Tudo com o prefixo wk- */
 .wk-w{overflow:hidden!important;container-type:inline-size}
 .wk{display:grid;grid-template-columns:232px minmax(0,1fr);height:100%}
 .wk-a{display:flex;flex-direction:column;min-height:0;background:#0000002b;border-inline-end:2px solid #0004}
@@ -29,8 +29,4 @@
 .wk-v{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:26px}.wk-v a{background:#0000002b;border-radius:10px;padding:12px 15px;font-weight:600;text-decoration:none;color:#fff}.wk-v a:hover{background:#0005}.wk-v a+a,.wk-v span+a{text-align:end}.wk-v small{display:block;font-weight:400;color:#c9aab0;font-size:13px}
 .wk-vo{display:none;margin:12px 16px}
 @container(max-width:699px){.wk{grid-template-columns:minmax(0,1fr)}.wk .wk-pg{display:none}.wk.lendo .wk-a{display:none}.wk.lendo .wk-pg{display:block}.wk-a{border:0}.wk-vo{display:block}.wk-a a{padding:11px 10px;font-size:16px}.wk-h{padding:16px 16px 14px}.wk-h h2{font-size:25px}.wk-s.g{width:80px;height:80px;background-size:1920px auto;background-position:calc(var(--x)*-160px) calc(var(--y)*-80px);margin:0}.wk-x{padding:16px 16px 34px}.wk-r th,.wk-r td{padding:8px 9px}}
-/* página aberta */
-.wk-so{color-scheme:dark}.wk-so *{box-sizing:border-box;min-width:0}.wk-so body{margin:0;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr);background:#4b262e;color:#fbf1ee;font:400 16px/1.5 Rubik,system-ui,sans-serif}
-.wk-so :is(button,input,select){font-family:inherit}.wk-so button{cursor:pointer}.wk-so :focus-visible{outline:3px solid #ffe08a;outline-offset:2px}.wk-so [hidden]{display:none!important}.wk-so table{border-collapse:collapse}
-.wk-tp{display:flex;align-items:center;gap:12px;padding:11px 18px;background:#5d323a;border-bottom:2px solid #b06c40}.wk-tp strong{font-size:20px;margin-inline-end:auto}.wk-tp a{color:#fff;background:linear-gradient(#a764cb,#6b3390);border:2px solid #c98a55;border-radius:8px;padding:8px 16px;font-weight:600;text-decoration:none}
 @media(prefers-reduced-motion:no-preference){.wk-pg{scroll-behavior:smooth}}
